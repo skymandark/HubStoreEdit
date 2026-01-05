@@ -1,0 +1,511 @@
+﻿@model CoreOne.HubStore.ViewModels.ClientInvoicesReportVm ;
+@{
+    ViewData["Title"] = "طلب شراء";
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .table1 th, .table1 tr, .table1 td {
+        border: 2px solid #464646;
+        border-collapse: collapse;
+    }
+
+    table td input[type="text"] {
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+
+    table td input[readOnly] {
+        background-color: #ffffff !important;
+    }
+
+    .center {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        width: 50%;
+    }
+
+    .vertical-text {
+        transform: rotate(90deg);
+        transform-origin: left top 0;
+        float: left;
+    }
+
+    br {
+        content: " ";
+        display: block;
+        margin: 0.25em 0;
+    }
+
+    .watermark {
+        position: absolute;
+        opacity: 0.10;
+        font-size: 13em;
+        width: 100%;
+        text-align: center;
+        z-index: 1000;
+    }
+
+    @@page {
+        margin: 0;
+    }
+</style>
+
+<div id="showMyTable">
+    <div class="row">
+        <div class="col-6 half1" id="content1" style="display: none;">
+            <table id="mainTable" class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+                <div class="watermark">صورة</div>
+                @if (Model.ShowCompanyInfo)
+                {
+                    <div class="vertical-text" style="margin: 5px; font-size: 12px;">
+                        <text class="smallfont">@Model.InvoiceMessage</text>
+                    </div>
+                    <table class="table1 table table-bordered" id="" dir="rtl" style="width: 100%; height: 50px">
+                        <tr>
+                            <td class="text-center" style="width: 33.33%; font-size: 15px;">
+                                <div> @Model.CompanyNameArab</div>
+                                <div> @Model.CompanyDescAr</div>
+                            </td>
+                            <td style="width: 1.00%; height: 58px;">
+                                <img src="~/img/logo.png" alt="Logo" style="display: block; height: 30px;"/>
+                            </td>
+                            <td class="text-center" style="width: 33.33%; font-size: 15px;">
+                                <div> @Model.CompanyNameEng</div>
+                                <div> @Model.CompanyDescEng</div>
+                            </td>
+                        </tr>
+                    </table>
+                    <br/>
+                }
+
+                <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+                    <tr>
+                        <td colspan="2" class="text-center"> اسم العميل : @Model.ClientName</td>
+                        <td class="text-center">المندوب : @Model.DelegateName</td>
+                        <td class="text-center">فاتورة : @Model.InvoiceId</td>
+
+                    </tr>
+                    <tr>
+                        <td class="text-center">ك العميل: @Model.ClientId</td>
+                        <td class="text-center"> المنطقة : @Model.DistrictName</td>
+                        <td class="text-center">كود :@Model.DelegateCode </td>
+                        <td class="text-center">تاريخ الفاتورة : @Model.DocDate.ToString("dd/MM/yyyy")</td>
+
+                    </tr>
+
+                    <tr>
+                        <td colspan="2" class="text-center">العنوان: @Model.ClientAddress </td>
+                        <td colspan="2" class="text-center">خط: @Model.ClientShipmentLine</td>
+
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="text-center">ملاحظات:@Model.Remarks</td>
+                        <td class="text-center">مطالبة شهر: @Model.ClaimDate</td>
+                        <td class="text-center">من أمر بيع: @Model.SellOrderId</td>
+
+                    </tr>
+                </table>
+                <br/>
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+
+                    <thead>
+                    <th> الصنف</th>
+                    <th>صلاحية</th>
+                    <th>تشغيلة</th>
+                    <th>كمية</th>
+                    @*<th>بونص</th>*@
+                    <th>سعر جمهور</th>
+                    <th>سعر صيدلي</th>
+                    <th>ق.م</th>
+                    <th>إجمالي</th>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.ClientInvoiceDetailList)
+                    {
+                        <tr>
+                            @{
+                                var expireDate = @item.ExpireDate != null ? @item.ExpireDate.GetValueOrDefault().ToString("MM/yyyy") : "";
+                            }
+                            <td>@item.ItemId @item.VendorName &nbsp; &nbsp; <span class="fontSizeBigger">@item.ItemName</span></td>
+                            <td>@expireDate</td>
+                            <td>@item.BatchNumber</td>
+                            <td>@item.Quantity</td>
+                            @*<td>@item.BonusQuantity</td>*@
+                            <td>@item.ConsumerPrice</td>
+                            <td>@item.PharmacyPrice</td>
+                            <td>@item.Vat</td>
+                            <td>@item.TotalPrice</td>
+                        </tr>
+                    }
+                    </tbody>
+
+                </table>
+                <br/>
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                    <tr>
+                        <td> المطلوب : @Model.Tafqeet</td>
+                    </tr>
+                </table>
+                <br/>
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                    <thead>
+                    <th>عدد الأصناف</th>
+                    <th>إجمالي كمية</th>
+                    <th> إجمالي سعر أساسي</th>
+                    <th>إجمالي ضريبة ق.م</th>
+                    @*<th>خصم فاتورة</th>*@
+                    <th>صافي الفاتورة</th>
+                    </thead>
+                    <tr>
+                        <td class="text-center">@Model.ItemCount</td>
+                        <td class="text-center">@Model.TotalQuantity</td>
+                        <td class="text-center">@Model.TotalValue</td>
+                        <td class="text-center">@Model.TotalVat</td>
+                        @*<td class="text-center">@Model.InvoiceDiscount</td>*@
+                        <td class="text-center">@(Model.NetValue)</td>
+                    </tr>
+                </table>
+                <br/>
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                    <thead>
+                    <th>شنطة</th>
+                    <th>كرتونة</th>
+                    <th>باكيت</th>
+                    <th>ثلاجة</th>
+                    <th>غالي</th>
+                    </thead>
+                    <tr>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                    </tr>
+                </table>
+                <br/>
+                @if (Model.ShowCompanyInfo)
+                {
+                    <div class="pageFooter1">
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr>
+                                <td>رسالة : @Model.Message </td>
+                            </tr>
+                        </table>
+                        <br/>
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr dir="ltr">
+                                <td>للشكاوي : @Model.ForInquiry</td>
+                            </tr>
+                        </table>
+                        <br/>
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr dir="rtl">
+                                <td> مخزن : @Model.BranchName</td>
+                                <td>
+                                    <div>ت: @Model.CompanyTelephone</div>
+                                    <div>@Model.BranchAddress</div>
+                                    <div>رخصة:@Model.BranchLicense</div>
+                                </td>
+                                <td class="text-center">
+                                    <svg id="barcode" style="margin: 0px; padding: 0px; font-weight: bold;"
+                                         jsbarcode-value=@Model.InvoiceId
+                                         jsbarcode-textmargin="0"
+                                         jsbarcode-margin="0"
+                                         jsbarcode-width="1"
+                                         jsbarcode-displayValue="true"
+                                         jsbarcode-fontSize="12"
+                                         jsbarcode-height="15">
+                                    </svg>
+                                </td>
+                            </tr>
+                        </table>
+                        <br/>
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr>
+                                <td>
+                                    @DateTime.Now.ToShortDateString() @DateTime.Now.ToShortTimeString() &nbsp; &nbsp;
+                                    @Model.TaxLicenseMessage
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                }
+
+            </table>
+            <div class="pageHeader1 text-center" style="font-size: 10px;">Page </div>
+        </div>
+        <div class="col-12 half2" id="content2">
+            <table id="mainTable" class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+                @if (Model.ShowCompanyInfo)
+                {
+                    <div class="vertical-text" style="margin: 5px; font-size: 12px;">
+                        <text class="smallfont">@Model.InvoiceMessage</text>
+                    </div>
+                    <table class="table1 table table-bordered" id="" dir="rtl" style="width: 100%; height: 50px">
+                        <tr>
+                            <td class="text-center" style="width: 33.33%; font-size: 15px;">
+                                <div> @Model.CompanyNameArab</div>
+                                <div> @Model.CompanyDescAr</div>
+                            </td>
+                            <td style="width: 1.00%; height: 58px;">
+                                <img src="~/img/logo.png" alt="Logo" style="display: block; height: 30px;" />
+                            </td>
+                            <td class="text-center" style="width: 33.33%; font-size: 15px;">
+                                <div> @Model.CompanyNameEng</div>
+                                <div> @Model.CompanyDescEng</div>
+                            </td>
+                        </tr>
+                    </table>
+                    <br />
+                }
+
+                <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+                    <tr>
+                        <td colspan="2" class="text-center"> اسم العميل : @Model.ClientName</td>
+                        <td class="text-center">المندوب : @Model.DelegateName</td>
+                        <td class="text-center">فاتورة : @Model.InvoiceId</td>
+
+                    </tr>
+                    <tr>
+                        <td class="text-center">ك العميل: @Model.ClientId</td>
+                        <td class="text-center"> المنطقة : @Model.DistrictName</td>
+                        <td class="text-center">كود :@Model.DelegateCode </td>
+                        <td class="text-center">تاريخ الفاتورة : @Model.DocDate.ToString("dd/MM/yyyy")</td>
+
+                    </tr>
+
+                    <tr>
+                        <td colspan="2" class="text-center">العنوان: @Model.ClientAddress </td>
+                        <td colspan="2" class="text-center">خط: @Model.ClientShipmentLine</td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" class="text-center">ملاحظات:@Model.Remarks</td>
+                        <td class="text-center">مطالبة شهر: @Model.ClaimDate</td>
+                        <td class="text-center">من أمر بيع: @Model.SellOrderId</td>
+
+                    </tr>
+                </table>
+                <br />
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+
+                    <thead>
+                    <th> الصنف</th>
+                    <th>صلاحية</th>
+                    <th>تشغيلة</th>
+                    <th>كمية</th>
+                    @*<th>بونص</th>*@
+                    <th>سعر جمهور</th>
+                    @*<th>سعر صيدلي</th>*@
+                    <th>ق.م</th>
+                    <th>إجمالي</th>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.ClientInvoiceDetailList)
+                        {
+                            <tr>
+                                @{
+                                    var expireDate = @item.ExpireDate != null ? @item.ExpireDate.GetValueOrDefault().ToString("MM/yyyy") : "";
+                                }
+                                <td>@item.ItemId @item.VendorName &nbsp; &nbsp; <span class="fontSizeBigger">@item.ItemName</span></td>
+                                <td>@expireDate</td>
+                                <td>@item.BatchNumber</td>
+                                <td>@item.Quantity</td>
+                                @*<td>@item.BonusQuantity</td>*@
+                                <td>@item.ConsumerPrice</td>
+                                @*<td>@item.PharmacyPrice</td>*@
+                                <td>@item.Vat</td>
+                                <td>@item.TotalPrice</td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+                <br />
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                    <tr>
+                        <td> المطلوب : @Model.Tafqeet</td>
+                    </tr>
+                </table>
+                <br />
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                    <thead>
+                    <th>عدد الأصناف</th>
+                    <th>إجمالي كمية</th>
+                    <th> إجمالي سعر أساسي</th>
+                    <th>إجمالي ضريبة ق.م</th>
+                    @*<th>خصم الفاتورة</th>*@
+                    <th>صافي الفاتورة</th>
+                    </thead>
+                    <tr>
+                        <td class="text-center">@Model.ItemCount</td>
+                        <td class="text-center">@Model.TotalQuantity</td>
+                        <td class="text-center">@Model.TotalValue</td>
+                        <td class="text-center">@Model.TotalVat</td>
+                        @*<td class="text-center">@Model.InvoiceDiscount</td>*@
+                        <td class="text-center">@(Model.NetValue)</td>
+
+                    </tr>
+                </table>
+                <br />
+                <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                    <thead>
+                    <th>شنطة</th>
+                    <th>كرتونة</th>
+                    <th>باكيت</th>
+                    <th>ثلاجة</th>
+                    <th>غالي</th>
+                    </thead>
+                    <tr>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                        <td class="text-center">&nbsp;</td>
+                    </tr>
+                </table>
+                <br />
+                @if (Model.ShowCompanyInfo)
+                {
+                    <div class="pageFooter2">
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr>
+                                <td>رسالة : @Model.Message </td>
+                            </tr>
+                        </table>
+                        <br />
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr dir="ltr">
+                                <td>للشكاوي : @Model.ForInquiry</td>
+                            </tr>
+                        </table>
+                        <br />
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr dir="rtl">
+                                <td> مخزن : @Model.BranchName</td>
+                                <td>
+                                    <div>ت: @Model.CompanyTelephone</div>
+                                    <div>@Model.BranchAddress</div>
+                                    <div>رخصة:@Model.BranchLicense</div>
+                                </td>
+                                <td class="text-center">
+                                    <svg id="barcode" style="margin: 0px; padding: 0px; font-weight: bold;"
+                                         jsbarcode-value=@Model.InvoiceId
+                                         jsbarcode-textmargin="0"
+                                         jsbarcode-margin="0"
+                                         jsbarcode-width="1"
+                                         jsbarcode-displayValue="true"
+                                         jsbarcode-fontSize="12"
+                                         jsbarcode-height="15">
+                                    </svg>
+                                </td>
+                            </tr>
+                        </table>
+                        <br />
+                        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+                            <tr>
+                                <td>
+                                    @DateTime.Now.ToShortDateString() @DateTime.Now.ToShortTimeString() &nbsp; &nbsp;
+                                    @Model.TaxLicenseMessage
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                }
+            </table>
+            <div class="pageHeader2 text-center" style="font-size: 10px;">Page </div>
+        </div>
+    </div>
+</div>
+
+
+<div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px" dir="rtl">
+    <input class="btn btn-success" id="btnPrint" style="margin-right: 10px;" type="button" value="طباعة" />
+    <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="انهاء" />
+</div>
+
+
+<script type="text/javascript">
+    JsBarcode("#barcode").init();
+    $(document).ready(function () {
+
+        $("#btnPrint").on('click',
+            function () {
+                debugger;
+                $("#content1").show();
+                document.getElementById('content2').classList.toggle('col-12');
+                document.getElementById('content2').classList.toggle('col-6');
+                createPDF();
+                $("#content1").hide();
+                document.getElementById('content2').classList.toggle('col-6');
+                document.getElementById('content2').classList.toggle('col-12');
+            });
+
+
+    });
+
+    function createPDF() {
+        var sTable = document.getElementById('showMyTable').innerHTML;
+        var style = "<style>";
+        style = style + "table {width: 100%;font: 10px Calibri; direction: rtl; }";
+        style = style + "table, th, td {border: solid 1px #DDD; border-collapse: collapse;";
+        style = style + "padding: 0px 0px;text-align: center;}";
+        style = style + ".NonPrintable { display: none; }";
+        style = style + ".vertical-text {transform: rotate(90deg); transform-origin: left top 0; float:left;}";
+        style = style + ".form-control{ border:0;padding:0;overflow:visible;width:150px;text-align: center; }";
+        style = style + "br { content: ' '; display: block; margin: 0.25em 0;}";
+        style = style + ".half1{width: 49%; float:left;} .half2{width: 49%; float:right;}";
+        style = style + ".smallfont{font-size:8px;}";
+        style = style + ".fontSizeBigger{font-size:12px;}";
+        style = style + "@@page {margin: 0;}";
+        style = style + ".watermark { position: absolute; opacity: 0.10; font-size: 13em; width: 50%; text-align: center; z-index: 1000; }";
+        //style = style + "@@page { @@bottom-left { content: counter(page) ' of ' counter(pages); }}";
+        style = style + "#content1 { display: table;}.pageHeader1 { display: table-footer-group;}.pageHeader1:after { counter-increment: page; content: counter(page);}";
+        style = style + "#content2 { display: table;}.pageHeader2 { display: table-footer-group;}.pageHeader2:after { counter-increment: page; content: counter(page);}";
+        style = style + ".pageHeader1{position: absolute; top: 10; right: 30; width: 100%;text-align: right;}";
+        style = style + ".pageHeader2{position: absolute; top: 10; left: 30; width: 100%;text-align: left;}";
+        style = style + ".pageFooter1{position: absolute; bottom: 10; right: 5; width: 49%;text-align: right;}";
+        style = style + ".pageFooter2{position: absolute; bottom: 10; left: 5; width: 49%;text-align: left;}";
+        style = style + "</style>";
+        style = style + "</style>";
+
+        // CREATE A WINDOW OBJECT.
+        var win = window.open('', '', 'height=1200,width=1900');
+        win.document.write('<html><head>');
+        win.document.write('<title>@DateTime.Now.ToShortTimeString()</title>');
+        win.document.write(style);
+        win.document.write('</head>');
+        win.document.write('<body>');
+        win.document.write(sTable);
+        win.document.write('</body></html>');
+        win.document.close();
+        win.print();
+        win.close();
+    }
+</script>

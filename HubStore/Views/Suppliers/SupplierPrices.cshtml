@@ -1,0 +1,167 @@
+﻿@model CoreOne.HubStore.ViewModels.PurchaseOrderReport ;
+@{
+    ViewData["Title"] = "طلب شراء";
+}
+
+@{
+    Layout = null;
+}
+
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .table1 th, .table1 tr, .table1 td {
+        border: 2px solid #464646;
+        border-collapse: collapse;
+    }
+
+    table td input[type="text"] {
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+
+    table td input[readOnly] {
+        background-color: #ffffff !important;
+    }
+
+    .center {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        width: 50%;
+    }
+</style>
+
+
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+    <h2 class="text-center" style="color: indigo">تكويد الموردين</h2>
+
+    <div id="gridSupplierPrices"></div>
+</div>
+
+
+
+<script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var myData = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadSupplierPrices", "Suppliers")',
+                //   // updateUrl: "@Url.Action("UpdateOrder", "Northwind")",
+                //   // insertUrl: "@Url.Action("InsertOrder", "Northwind")",
+                //   // deleteUrl: "@Url.Action("DeleteOrder", "Northwind")",
+
+                //    onBeforeSend: function(operation, ajaxSettings) {
+                //        // operation - any of "load", "update", "insert", "delete"
+                //        // ajaxSettings - http://api.jquery.com/jquery.ajax/
+                //    }
+            });
+
+
+            dataTable = $("#gridSupplierPrices").dxDataGrid({
+                dataSource: {
+                    store: myData
+                },
+                //editing: {
+                //    mode: "batch",
+                //    editEnabled: true,
+                //    allowUpdating: true,
+                //    selectTextOnEditStart: true,
+                //    startEditAction: "click",
+                //    editOnKeyPress: true
+                //},
+                //keyExpr: "BaseId",
+                allowColumnResizing: true,
+                onFocusedCellChanged: function(e) {
+                    rowData = e.row.data;
+                    currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+                    //       debugger;
+                    //alert("onRowUpdated");
+                },
+                onEditingStart: function(e) {
+                    //        debugger;
+                    //alert("onEditingStart");
+                },
+                onEditingEnd: function(e) {
+                    //       debugger;
+                    //alert("onEditingEnd");
+                },
+                onFocusedCellChanging: function(e) {
+
+
+                    //       debugger;
+                    //alert("onRowUpdating");
+                },
+                onRowValidating: function(e) {
+
+                    //    debugger;
+                    //alert("onRowUpdating");
+                },
+                filterSyncEnabled: false,
+                showBorders: true,
+                "export": {
+                    enabled: JSON.parse(('@Model.UserCanDoDto.ExportExcel').toLowerCase()),
+                    fileName: "SupplierPrices"
+                    // allowExportSelectedData: true
+                },
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "كود الطلب" },
+                    { dataField: "OrderNo", caption: "الرقم المرجعي" },
+                    { dataField: "SupplierId", caption: "كود المورد" , visible: false},
+                    { dataField: "SupplierName", caption: "المورد" },
+                    { dataField: "BranchId", caption: "كود المخزن" , visible: false},
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+</script>

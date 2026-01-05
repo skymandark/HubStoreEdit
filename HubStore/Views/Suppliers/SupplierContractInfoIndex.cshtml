@@ -1,0 +1,368 @@
+﻿
+@{
+    Layout = null;
+}
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+    <h2 class="text-center" style="color: indigo">تكويد جهات اتصال</h2>
+    @*<div style="display: flex; justify-content: flex-end">
+            <a class="btn btn-success" id="btn-show" style="margin-bottom: 10px;" onclick="PopupSupplierContractInfoForm('/Suppliers/SaveSupplierContractInfo?id=0&SupplierId=@ViewBag.id')"><i class="fas fa-plus" style="margin-right: 2px;"></i>إضافة</a>
+        </div>*@
+    <div id="TableContainer" class=" k-rtl">
+        @*<table id="chileDataTable" class="table table-striped table-bordered" style="width:100%" dir="rtl" lang="ar">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>الاسم</th>
+                        <th>الهاتف</th>
+                        <th>الفاكس</th>
+                        <th>الايميل</th>
+                        <th class="no-sort">ملاحظات</th>
+                        <th class="no-sort"></th>
+                        <th class="no-sort"></th>
+                    </tr>
+                </thead>
+            </table>*@
+        <div id="chileGrid"></div>
+    </div>
+    <input class="btn btn-danger" data-dismiss="modal" style="margin: 10px;" type="submit" value="الغاء" />
+</div>
+
+
+<script>
+
+     var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var supp = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadContactInfo", "Suppliers")' + "?id=@ViewBag.id"
+            });
+
+
+            dataTable = $("#chileGrid").dxDataGrid({
+                dataSource: {
+                    store: supp
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),
+                    fileName: "SupplierContacts"
+                    // allowExportSelectedData: true
+                },
+
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupSupplierContractInfoForm('@Url.Action("SaveSupplierContractInfo", "Suppliers")' + "?SupplierId=@ViewBag.id") }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 400,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+                    debugger;
+                },
+                onEditingStart: function(e) {
+                    debugger;
+                },
+                onEditingEnd: function(e) {
+                    debugger;
+                },
+                onRowUpdating: function(e) {
+                    debugger;
+                },
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "Name_Arab", caption: "الاسم"},
+                    { dataField: "Phone", caption: "الهاتف" },
+                    { dataField: "Fax", caption: "الفاكس"},
+                    { dataField: "Email", caption: "الايميل" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    DeleteContractInfo(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupSupplierContractInfoForm('@Url.Action("SaveSupplierContractInfo", "Suppliers")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+    @*var chileDataTable;
+        $(function() {
+            chileDataTable = $("#chileGrid").kendoGrid({
+                columns: [
+                    { field: "BaseId", title: "الكود" },
+                    { field: "Name_Arab", title: "الاسم","encoded": true,menu: false},
+                    { field: "Phone", title: "الهاتف" },
+                    { field: "Fax", title: "الفاكس" , hidden: true },
+                    { field: "Email", title: "الايميل" },
+                    { field: "Notes", title: "ملاحظات", hidden: true },
+                    {
+                        field: "BaseId",
+                        title: "تعديل",
+                        width: "110px",
+                        filterable: false,
+                        template: function(dataItem) {
+                            return "<a class='btn btn-primary btn-sm' style='margin-left:5px' onclick=PopupSupplierContractInfoForm('/Suppliers/SaveSupplierContractInfo?id=" + dataItem.BaseId + "&SupplierId=@ViewBag.id')><i class='fas fa-edit'></i> تعديل</a>";
+                        }
+                    },
+                    {
+                        field: "BaseId",
+                        title: "حذف",
+                        width: "110px",
+                        filterable: false,
+                        template: function(dataItem) {
+                            return "<a class='btn btn-danger btn-sm' style='margin-left:5px' onclick=Delete(" +
+                                dataItem.BaseId +
+                                ")><i class='fas fa-trash'></i> حذف</a>";
+                        }
+                    }
+                ],
+                columnMenu: true,
+                resizable: true,
+                reorderable: true,
+                filterable: true,
+                groupable: true,
+                pageable: {
+                    refresh: true,
+                    pageSizes: true,
+                    buttonCount: 10
+                },
+                sortable: true,
+                dataSource: {
+                    transport: {
+                        read: {
+                            url: "@Url.Action("ReadContactInfo", "Suppliers")/@ViewBag.id",
+                            contentType: "application/json",
+                            type: "GET",
+                            cache: false
+                        }
+                    },
+                    pageSize: 10
+                }
+            });
+        });*@
+    @*var Popup, chileDataTable;
+        $(document).ready(function() {
+            debugger;
+            chileDataTable = $("#chileDataTable").DataTable({
+                "processing": true,
+                "serverSide": true,
+                "ajax": {
+                    "url": "/Suppliers/GetSupplierContractInfo/@ViewBag.id",
+                    "type": "POST",
+                    "datatype": "json"
+                },
+                "columns": [
+                    { "data": "BaseId","autowidth": true },
+                    { "data": "Name_Arab","autowidth": true },
+                    { "data": "Phone","autowidth": true },
+                    { "data": "Fax","autowidth": true },
+                    { "data": "Email","autowidth": true },
+                    { "data": "Notes","autowidth": true ,"render": function (data, type, row) {
+                            if (data == null)
+                                data = '';
+                            return '<textarea style="resize:none" readonly>' + data + '</textarea>';
+                        }},
+                    {
+                        "data": "BaseId",
+                        "render": function(data) {
+                            return "<a class='btn btn-primary btn-sm' style='margin-left:5px' onclick=PopupSupplierContractInfoForm('/Suppliers/SaveSupplierContractInfo?id=" + data + "&SupplierId=@ViewBag.id')><i class='fas fa-edit'></i> تعديل</a>";
+                        },
+                        "width": "50px"
+                    },
+                    {
+                        "data": "BaseId",
+                        "render": function(data) {
+                            return "<a class='btn btn-danger btn-sm' style='margin-left:5px' onclick=DeleteContractInfo(" +
+                                data +
+                                ")><i class='fas fa-trash'></i> حذف</a>";
+                        },
+                        "width": "50px"
+                    }
+                ],
+                "language": {
+                    "emptyTable": "لا يوجد بيانات , اضغط  علي زر <b>إضافة</b>",
+                    "info": "عرض _START_ الى _END_ من _TOTAL_ نتيجة",
+                    "infoEmpty": "",
+                    "infoFiltered": "(نتائج بحث من اجمالي _MAX_ نتيجة)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "عرض _MENU_ نتائج ",
+                    "loadingRecords": "تحميل...",
+                    "search": "بحث: ",
+                    "zeroRecords": "لا توجد نتائج مطابقة للبحث",
+                    "paginate": {
+                        "first": "الأول",
+                        "last": "الأخير",
+                        "next": "التالي",
+                        "previous": "السابق"
+                    }
+                },
+                 columnDefs: [
+                    { "className": "dt-center", "targets": "_all" }/* to center data on columns*/,
+                    {
+                        "targets": 'no-sort',
+                        "orderable": false
+                    }
+                ]
+            });
+        });*@
+
+
+    function PopupSupplierContractInfoForm(url) {
+        var formChildDiv = $('<div/>');
+        $.get(url)
+            .done(function (response , result) {
+                formChildDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formChildDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitSupplierContractInfoForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).removeClass('in');
+                        $('.modal').slice(-1).attr("aria-hidden", "true");
+                        $('.modal').slice(-1).css("display", "none");
+                        $('.modal-backdrop').slice(-1).remove();
+                        $('.ui-dialog').css("display", "none");
+                        //chileDataTable.ajax.reload();
+                        $("#chileGrid").dxDataGrid('instance').refresh();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function DeleteContractInfo(id) {
+        bootbox.confirm({
+            message: "هل أنت متأكد من حذف جهة الاتصال",
+            buttons: {
+                confirm: {
+                    label: 'حذف',
+                    className: 'btn-danger'
+                },
+                cancel: {
+                    label: 'الغاء',
+                    className: 'btn-default'
+                }
+            },
+            callback: function (result) {
+                debugger;
+                if (result) {
+                    $.ajax({
+                        type: "POST",
+                        url: '@Url.Action("DeleteSupplierContractInfo", "Suppliers")/' + id,
+                        success: function(data) {
+                            if (data.success) {
+                                //chileDataTable.ajax.reload();
+                                $("#chileGrid").dxDataGrid('instance').refresh();
+                                Swal.fire(
+                                    'تهانينا',
+                                    data.message,
+                                    'success'
+                                );
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'عفواً',
+                                    text: data.message
+                                });
+                            }
+                        }
+                    });
+                }
+            }
+        });
+    }
+</script>

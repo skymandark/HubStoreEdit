@@ -1,0 +1,111 @@
+﻿@model CoreOne.HubStore.ViewModels.VendorsVm
+@{
+    Layout = null;
+}
+
+<form method="post" asp-controller="Vendors" asp-action="Save" onsubmit="return SubmitSectionForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+        <div class="" style="margin-top: 8px;">
+            <div class="border border-info border-3" style="padding:10px">
+
+                @if (Model.BaseId <= 0)
+                {
+                    <h2 class="text-center" style="padding:15px;">إضافة مصنع جديد</h2>
+
+                }
+                else
+                {
+                    <h2 class="text-center" style="padding:15px;">تعديل بيانات المصنع</h2>
+                }
+                <hr />
+                <div class="row">
+
+                    <div class="col">
+                        <label asp-for="NameArab" class="control-label" style="padding:10px"></label>
+                        <input asp-for="NameArab" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="NameArab" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col">
+                        <label asp-for="NameEng" class="control-label" style="padding:10px"></label>
+                        <input asp-for="NameEng" class="form-control" dir="ltr"  autocomplete="off"/>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col">
+                        <label asp-for="VendorCode" class="control-label" style="padding:10px"></label>
+                        <input asp-for="VendorCode" class="form-control" dir="ltr" autocomplete="off"/>
+                    </div>
+                </div>
+
+        </div>
+    </div>
+
+    <div class="form-group" style="display: flex; margin: 7px; justify-content: flex-start" ; dir="rtl">
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" id="submitFin" />
+        <input class="btn btn-primary" id="reset" style="margin-right: 10px;" type="reset" value="مسح الخانات" />
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="انهاء" />
+    </div>
+</form>
+<script>
+     <script type="text/javascript">
+
+    function PopupSectionForm(url) {
+         debugger;
+         var formDiv = $('<div/>');
+         $.get(url)
+             .done(function (response, result) {
+                 formDiv.html(response);
+                 var box = bootbox.dialog({
+                     closeButton: false,
+                     show: false,
+                     locale: 'ar',
+                     size: "large",
+                     message: formDiv
+                 });
+                 box.modal('show');
+             });
+     }
+
+     function SubmitSectionForm(form) {
+         debugger;
+         $.validator.unobtrusive.parse(form);
+         if ($(form).valid()) {
+             $.ajax({
+                 type: "POST",
+                 url: form.action,
+                 data: $(form).serialize(),
+                 success: function (data) {
+                     debugger;
+                     if (data.success) {
+                         $('.modal').slice(-1).remove();
+                         $('.modal-backdrop').slice(-1).remove();
+                         Swal.fire(
+                             'تهانينا',
+                             data.message,
+                             'success'
+                         );
+                         debugger;
+                         FillSectionDropDown();
+                     } else {
+                         Swal.fire({
+                             icon: 'error',
+                             title: 'عفواً',
+                             text: data.message
+                         });
+                     }
+                 }
+             });
+         }
+         return false;
+     }
+    $("#reset").on("click", function () {
+        $("#NameArab").val("");
+        $("#NameEng").val("");
+        $("#VendorCode").val("");
+    });
+
+</script>

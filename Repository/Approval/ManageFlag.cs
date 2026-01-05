@@ -1,0 +1,21 @@
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace Repository.Approval   
+{
+    public class ManageFlag
+    {
+        [Key, DatabaseGenerated(DatabaseGeneratedOption.None)]
+        public int Id { get; set; }
+        [MaxLength(150)]
+        public string UserId { get; set; }
+        [MaxLength(50)]
+        public string FlagType { get; set; }
+        public string FlagValue { get; set; }
+        public int ApplicationId { get; set; }
+
+        [ForeignKey("ApplicationId")]
+        public Applications Applications { get; set; }
+
+    }
+}

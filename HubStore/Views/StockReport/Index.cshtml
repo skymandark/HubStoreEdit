@@ -1,0 +1,273 @@
+﻿@model CoreOne.HubStore.ViewModels.ItemOpenBalanceStockReport;
+@using Newtonsoft.Json
+@using Service.Extensions
+@{
+    ViewBag.Title = "تقرير ارصدة المخزون";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<link href="~/css/bootstrap-multiselect.css" rel="stylesheet" />
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+</style>
+
+<div style="width:100%;margin:15px auto;" class="container-fluid">
+    <form id="submitMyForm" method="post">
+        <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+            <div class="" style="margin-top: 8px;">
+                <div class="border border-info border-3" style="padding:20px;">
+
+                    <div class="row " style="margin: 5px;">
+                        <label>  اختر المخزن :</label>
+                                        <div class="col-3">
+                    
+                    @Html.DropDownList("BranchId", (MultiSelectList)ViewBag.Branches, new { @class = "form-control select2", id = "Branchesddl", multiple = "multiple", style = "height:200px; font-size:20px;" })
+                </div>
+                        @* <div class="col-3">
+                            <select asp-for="BranchId" class="form-control firstFocusOnSave" asp-items="ViewBag.Branches">
+                                <option selected value="0">--اختر المخزن--</option>
+                            </select>
+                        </div> *@
+                        <div class="col-3">
+                            <select asp-for="VendorId" class="form-control firstFocusOnSave" asp-items="Model.vendors.ToSelectListVendors(Model.VendorId)">
+                                <option selected value="0">--اختر المصنع--</option>
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <div class="form-check">
+                                <input type="checkbox" class="form-check-input" id="IsGrouped" />
+                                <label class="form-check-label"> مجمع ؟</label>
+                            </div>
+                        </div>
+                        <div class="col-1">
+                            <input class="btn btn-success" id="ShowResults" style="margin-right: 10px;" type="button" value="عرض النتائج" />
+                        </div>
+                        <div class="col-1">
+                            <input class="btn btn-info" id="btnPrint22" type="button" value="طباعة" style="margin-right: 10px;" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <div class="border border-info border-3" style="padding:20px;">
+            <h4 class="text-center" style="color: indigo;">النتائج</h4>
+            <hr />
+            <div id="TableContainer" class=" k-rtl">
+                <div id="gridReport" style="max-width:1737px;margin-right:5px;"></div>
+                <div id="GroupedgridReport" style="max-width:1737px;margin-right:5px;display:none"></div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts{
+        <script src="~/js/bootstrap-multiselect.js"></script>
+                <script>
+            $(document).ready(function() {
+                $('.select2').select2({
+                    
+                    width: '100%', 
+                    height: '200px',
+                    fontSize: '20px'
+                });
+            });
+        </script>
+        <script>
+            $(document).ready(function () {
+                DevExpress.config({
+                    rtlEnabled: true
+                });
+                $("#HeaderPage").text("تقرير ارصدة المخزون");
+                WatchCostPrice();
+            });
+
+            var watchCostPrice;
+            var IsGrouped;
+            var Data;
+            var dxGridClientItemsPrice;
+            var ResultedLoadArray = [];
+
+            function WatchCostPrice() {
+                $.ajax({
+                    type: "POST",
+                    url: "/StockReport/GetUserFlag/",
+                    data: { flag: 10 },
+                    success: function (result) {
+                        watchCostPrice = result;
+
+                        if (IsGrouped == false) {
+                            LoadDiv();
+                        } else {
+                            GroupedLoadDiv();
+                        }
+                    }
+                });
+            }
+
+            $("#ShowResults").on("click", function (e) {
+                e.preventDefault();
+                if ($('#IsGrouped').is(':checked')) {
+                    $("#gridReport").hide();
+                    $("#GroupedgridReport").show();
+                    IsGrouped = true;
+                } else {
+                    $("#gridReport").show();
+                    $("#GroupedgridReport").hide();
+                    IsGrouped = false;
+                }
+                WatchCostPrice();
+
+                var Branches = $("#Branchesddl").val();
+                $.ajax({
+                    type: "POST",
+                    url: "/StockReport/ReadItemOpenBalances/",
+                    data: { BranchesList: Branches, IsGrouped: IsGrouped, vendorId: $("#VendorId").val() },
+                    success: function (result) {
+                        Data = result.data;
+                        LoadDiv();
+                        GroupedLoadDiv();
+                        $("#btnPrint22").css("display", "block");
+                    }
+                });
+            });
+
+            var checkboxResult = $('#IsGrouped').is(':checked');
+
+            $("#btnPrint22").on("click", function () {
+                createPDF(IsGrouped);
+            });
+
+            function LoadDiv() {
+                dxGridClientItemsPrice = $("#gridReport").dxDataGrid({
+                    dataSource: {
+                        store: Data
+                    },
+                    showBorders: true,
+                    showRowLines: true,
+                    showColumnLines: true,
+                    allowColumnResizing: true,
+                    rowAlternationEnabled: true,
+                    selection: {
+                        mode: "single"
+                    },
+                    groupPanel: {
+                        visible: true
+                    },
+                    columnChooser: { enabled: true },
+                    customizeColumns: function (columns) {
+                        if (watchCostPrice == false) {
+                            columns[8].visible = false;
+                        } else {
+                            columns[8].visible = true;
+                        }
+                    },
+                    filterRow: { visible: true },
+                    headerFilter: { visible: true },
+                    remoteOperations: { sorting: true, paging: true, filtering: true, groupPaging: true },
+                    columnSelector: true,
+                    scrolling: {
+                        mode: 'infinite',
+                        preloadEnabled: false
+                    },
+                    height: 613,
+                    paging: { pageSize: 30 },
+                    pager: { showInfo: true, visible: true },
+                    columnAutoWidth: true,
+                    filterPanel: {
+                        visible: true
+                    },
+                    export: {
+                        enabled: true,
+                        fileName: "StockReport"
+                    },
+                    columns: [
+                        { dataField: "ItemId", caption: "كود الصنف ", allowEditing: false, visible: true },
+                        { dataField: "BranchName", caption: "اسم المخزن", allowEditing: false },
+                        { dataField: "SectionName", caption: "اسم القسم", allowEditing: false },
+                        { dataField: "MainItemName", caption: "اسم الصنف الرئيسى", allowEditing: false },
+                        { dataField: "SubItemName", caption: "اسم الصنف الفرعى", allowEditing: false },
+                        { dataField: "ItemName", caption: "اسم الصنف", allowEditing: false },
+                        { dataField: "ConsumerPrice", caption: "سعر الجمهور", allowEditing: false },
+                        { dataField: "BatchNumber", caption: "رقم التشغيلة", allowEditing: false },
+                        { dataField: "CostValue", caption: "متوسط التكلفة", allowEditing: false, visible: false },
+                        {
+                            dataField: "ExpireDate", caption: "تاريخ الصلاحية", allowEditing: false, format: "MM/yyyy", dataType: "date",
+                            editorOptions: {
+                                maxZoomLevel: 'year',
+                                minZoomLevel: 'century',
+                            }
+                        },
+                        { dataField: "BalanceQuantity", caption: "رصيد المخزن", allowEditing: false },
+                        { dataField: "PackageName", caption: "الفئه", allowEditing: false },
+                    ],
+                    stateStoring: {
+                        enabled: false
+                    },
+                }).dxDataGrid("instance");
+            }
+
+            function GroupedLoadDiv() {
+                dxGridClientItemsPrice = $("#GroupedgridReport").dxDataGrid({
+                    dataSource: {
+                        store: Data
+                    },
+                    showBorders: true,
+                    showRowLines: true,
+                    showColumnLines: true,
+                    allowColumnResizing: true,
+                    rowAlternationEnabled: true,
+                    selection: {
+                        mode: "single"
+                    },
+                    filterRow: { visible: true },
+                    headerFilter: { visible: true },
+                    remoteOperations: { sorting: true, paging: true, filtering: true, groupPaging: true },
+                    columnSelector: true,
+                    scrolling: {
+                        mode: 'infinite',
+                        preloadEnabled: false
+                    },
+                    groupPanel: {
+                        visible: true
+                    },
+                    height: 613,
+                    paging: { pageSize: 30 },
+                    pager: { showInfo: true, visible: true },
+                    filterPanel: {
+                        visible: true
+                    },
+                    columnChooser: { enabled: true },
+                    customizeColumns: function (columns) {
+                        // Customize columns if needed
+                    },
+                    export: {
+                        enabled: true,
+                        fileName: "StockReportGrouped"
+                    },
+                    columns: [
+                        { dataField: "ItemId", caption: "كود الصنف ", allowEditing: false, visible: true },
+                        { dataField: "BranchName", caption: "المخزن ", allowEditing: false, visible: true },
+                        { dataField: "SectionName", caption: "اسم القسم", allowEditing: false },
+                        { dataField: "MainItemName", caption: "اسم الصنف الرئيسى", allowEditing: false },
+                        { dataField: "SubItemName", caption: "اسم الصنف الفرعى", allowEditing: false },
+                        { dataField: "ItemName", caption: "اسم الصنف", allowEditing: false },
+                        { dataField: "BalanceQuantity", caption: "رصيد المخزن", allowEditing: false },
+                        { dataField: "PackageName", caption: "الفئه", allowEditing: false },
+                    ],
+                    stateStoring: {
+                        enabled: false
+                    },
+                }).dxDataGrid("instance");
+            }
+        </script>
+    }
+</div>

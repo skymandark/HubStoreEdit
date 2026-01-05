@@ -1,0 +1,339 @@
+﻿@model CoreOne.HubStore.ViewModels.StockInReport
+@{
+    ViewData["Title"] = "طلب شراء";
+}
+
+@{
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .table1 th, .table1 tr, .table1 td {
+        border: 2px solid #464646;
+        border-collapse: collapse;
+    }
+
+    table td input[type="text"] {
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+
+    table td input[readOnly] {
+        background-color: #ffffff !important;
+    }
+
+    .center {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        width: 50%;
+    }
+
+    /* New Styles for Signature Section */
+    .signature-section {
+        margin-top: 50px;
+        width: 100%;
+    }
+
+    .signature-table {
+        width: 100%;
+        margin-top: 20px;
+    }
+
+    .signature-table td {
+        width: 50%;
+        text-align: center;
+        padding: 20px 0;
+    }
+
+    .signature-line {
+        border-top: 1px solid #000;
+        width: 80%;
+        margin: 0 auto;
+    }
+
+    .signature-label {
+        margin-top: 10px;
+        display: block;
+    }
+
+    .non-printable {
+        display: none;
+    }
+    .center-img-cell {
+    text-align: center;
+    vertical-align: middle;
+    }
+</style>
+
+<div id="showMyTable">
+    @if (Model.ShowCompanyInfo)
+    {
+        <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+
+            <tr>
+                <td class="text-center" style="width: 33.33%;">
+                    <span>@Model.CompanyNameArab</span>
+                    <br />
+                    <span>@Model.CompanyDescAr</span>
+                </td>
+                <td style="width: 33.33%;" class="center-img-cell">
+                    <img src="~/img/logo.png" alt="Logo" style="width: 70px; height: 70px;" />
+                </td>
+                <td class="text-center" style="width: 33.33%;">
+                    <span>@Model.CompanyNameEng</span>
+                    <br />
+                    <span>@Model.CompanyDescEng</span>
+                </td>
+            </tr>
+        </table>
+    }
+
+    <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+        <tr>
+            <td class="text-center">ك المورد: @Model.SupplierId</td>
+            <td class="text-center"> الاسم : @Model.SupplierName</td>
+            <td class="text-center">م المشتريات : @Model.PurchaseEmployee</td>
+        </tr>
+    </table>
+    <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;">
+        <tr>
+            <td style="width: 50%;">
+                <table class="table1 table table-bordered" style="width: 100%;">
+                    <tr>
+                        <td>
+                            تاريخ المستند :@Model.DocDate.ToString("dd/MM/yyyy")
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            المخزن : @Model.BranchName
+                        </td>
+                    </tr>
+                </table>
+            </td>
+
+            <td style="width: 50%;">
+                <table class="table1 table table-bordered" style="width: 100%;">
+                    <tr>
+                        <td>
+                            أمر استلام رقم : @Model.BaseId
+                        </td>
+                    </tr>
+                    @* <tr>
+                        <td>
+                            عن أمر شراء رقم : @Model.PurchaseOrderId
+                        </td>
+                    </tr> *@
+                </table>
+            </td>
+        </tr>
+    </table>
+
+    <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+        <thead>
+            <th>م</th>
+            <th>كود</th>
+            <th>اسم الصنف</th>
+            <th>الوحده</th>
+            <th>سعر الوحدة</th>
+            <th>ك أ.ش</th>
+            <th>ك مستلمة</th>
+            @* <th>صلاحية</th> *@
+            @*<th>بونص</th>*@
+            @*<th>ك مستلمة</th>*@
+            @*<th>صلاحية</th>*@
+            @*<th>الإجمالي</th>*@
+            @*<th>خصم</th>*@
+            @*<th>قيمته</th>*@
+            @*<th>خ إضافي</th>*@
+            @*<th>قيمته</th>*@
+            <th>صافى قبل الضريبة</th>
+            <th>قيمة الضريبة</th>
+            <th>الصافي</th>
+        </thead>
+        <tbody>
+            @foreach (var item in Model.StockInDetailList)
+            {
+                <tr>
+                    @{
+                        var expireDate = item.ExpireDate != null ? item.ExpireDate.GetValueOrDefault().ToString("MM/yyyy") : "";
+                        var expireDateBonus = item.BonusQuantity > 0 ? (item.ExpireDate != null ? item.ExpireDate.GetValueOrDefault().ToString("MM/yyyy") : "") : "";
+                        var priceBeforeVat = item.PurchaseOrderQuantity * item.ConsumerPrice;
+                    }
+                    <td>@item.Serial</td>
+                    <td>@item.ItemId</td>
+                    <td>@item.ItemName</td>
+                    <td>@item.PackageName</td>
+                    <td>@item.ConsumerPrice</td>
+                    <td>@item.PurchaseOrderQuantity</td>
+                    <td>@item.QuantityReceived</td>
+                    @* <td>@expireDate</td> *@
+                    @*<td>@item.BonusQuantity</td>
+                    <td>@item.BonusReceived</td>*@
+                    @*<td>@expireDateBonus</td>*@
+                    @*<td>@item.TotalValue</td>*@
+                    @*<td>@item.TotalDiscountPercent %</td>*@
+                    @*<td>@item.TotalDiscount</td>*@
+                    @*<td>@item.TotalAddedDiscountPercent %</td>*@
+                    @*<td>@item.TotalAddedDiscount</td>*@
+                    <td>@priceBeforeVat</td>
+                    <td>@item.VatValue</td>
+                    <td>@item.TotalValue</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="9" class="text-center">
+                    الإجماليات
+                </td>
+                @*<td>@Model.TotalValue</td>*@
+                @*<td>@Model.MainDiscountValue</td>*@
+                @*<td>@Model.AddedDiscountValue</td>*@
+                @*<td>@Model.TotalPrice</td>
+                <td>@Model.VatValue</td>*@
+                <td>@Model.StockInDetailList.Sum(fa => fa.TotalValue)</td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+        <tr class="non-printable">
+            <td colspan="11" class="text-center">
+                عدد أصناف طلب الشراء : @Model.ItemsReceivedCount
+            </td>
+        </tr>
+        <tr>
+            <td colspan="11" class="text-center">
+                إجمالي الأصناف المستلمة : @Model.ItemsReceivedCount
+            </td>
+        </tr>
+        @*<tr>
+            <td colspan="11" class="text-center">
+                إجمالي الأصناف الإضافية المستلمة : @Model.BonusReceivedCount
+            </td>
+        </tr>*@
+    </table>
+
+    <!-- Added Text Before Signatures -->
+    <div class="signature-section" dir="rtl">
+        <p style="text-align: center; font-weight: bold;">
+            تم استلام الأصناف أعلاه وهي بحالة جيدة
+        </p>
+
+        <!-- Signature Table -->
+        <table class="signature-table">
+            <tr>
+                <td>
+                    <div class="signature-line"></div>
+                    <span class="signature-label">أمين المخزن</span>
+                </td>
+                <td>
+                    <div class="signature-line"></div>
+                    <span class="signature-label">المستلم</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    @* Removed or modified the hidden signature table *@
+    
+    <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+        <tr>
+            <td>
+                توقيع أول
+            </td>
+            <td>
+                توقيع ثاني
+            </td>
+        </tr>
+    </table>
+    
+
+    @if (Model.ShowCompanyInfo)
+    {
+        <div style="position: fixed; bottom: 0;">
+            <hr style="margin: 20px; border: solid #c9c7c7 1px;" />
+            <tfoot>
+                <tr class="text-Center">
+                    <td class="text-Center">
+                        <span>@Model.CompanyTelephone</span> ــ <span>@Model.CompanyEmail</span> ــ <span dir="rtl">@Model.CompanyAddress</span>
+                    </td>
+                </tr>
+            </tfoot>
+        </div>
+    }
+
+    <!-- Closing the main table -->
+</div>
+
+<div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px" dir="rtl">
+    <input class="btn btn-success" id="btnPrint" style="margin-right: 10px;" type="button" value="طباعة" />
+    <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="انهاء" />
+</div>
+
+<script type="text/javascript">
+
+    $(document).ready(function () {
+
+        $("#btnPrint").on('click',
+            function () {
+                debugger;
+                createPDF();
+            });
+    });
+
+    function createPDF() {
+        var sTable = document.getElementById('showMyTable').innerHTML;
+        var style = "<style>";
+        style += "table {width: 100%;font: 15px Calibri; direction: rtl; }";
+        style += "table, th, td {border: solid 1px #DDD; border-collapse: collapse;";
+        style += "padding: 2px 3px;text-align: center;}";
+        style += ".NonPrintable { display: none; }";
+        style += ".form-control{ border:0;padding:0;overflow:visible;width:150px;text-align: center; }";
+        style += "</style>";
+
+        // CREATE A WINDOW OBJECT.
+        var win = window.open('', '', 'height=1200,width=1900');
+
+        win.document.write('<html><head>');
+        win.document.write('<title>@DateTime.Now.ToShortTimeString()</title>');   // <title> FOR PDF HEADER.
+        win.document.write(style);          // ADD STYLE INSIDE THE HEAD TAG.
+        win.document.write('</head>');
+        win.document.write('<body>');
+        //win.document.write('<img src="/assets/img/PioneersSecurityLogo.jpg" alt="Logo" style="width:180px;height:48px;">');
+        win.document.write(sTable);         // THE TABLE CONTENTS INSIDE THE BODY TAG.
+        win.document.write('</body></html>');
+        win.document.close(); 	// CLOSE THE CURRENT WINDOW.
+
+        win.print();    // PRINT THE CONTENTS.
+        win.close();
+
+    }
+</script>

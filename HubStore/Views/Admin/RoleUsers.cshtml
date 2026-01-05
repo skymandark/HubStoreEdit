@@ -1,0 +1,125 @@
+﻿@using Microsoft.AspNetCore.Mvc.Localization
+
+@{
+    ViewBag.Title = "مستخدمين الصلاحية";
+    Layout = "_Layout";
+}
+
+<h4 class="text-center">مستخدمين الصلاحية</h4>
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+<a asp-action="Roles" class="btn btn-primary" style="margin-top: 10px;">عودة</a>
+
+
+@section scripts
+{
+    <script>
+        var roleId = '@ViewBag.RoleId';
+        readUserFlags(roleId);
+        var dataTable;
+
+        function readUserFlags(roleId) {
+            var roles = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadRoleUsers", "Admin")',
+                loadParams: { id: '@ViewBag.RoleId' }
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: roles
+                },
+                wordWrapEnabled: false,
+                showBorders: true,
+                rtlEnabled: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnAutoWidth: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columns: [
+                    { dataField: "RoleId", caption: "الصلاحية", visible: false },
+                    { dataField: "RoleName", caption: "الصلاحية" },
+                    { dataField: "UserId", caption: "المستخدم", visible: false },
+                    { dataField: "UserName", caption: "المستخدم" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "حذف",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "RoleId"), e.component.cellValue(e.row.rowIndex, "UserId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+        }
+
+        function Delete(roleId, userId) {
+            $.confirm({
+                title: 'برجاء الانتباه',
+                content: 'هل تريد حذف الصلاحية من هذا المستخدم',
+                rtl: true,
+                buttons: {
+                    confirm: {
+                        text: 'نعم',
+                        btnClass: 'btn-blue',
+                        action: function() {
+                            $.ajax({
+                                type: "POST",
+                                url: '@Url.Action("DeleteUserRole", "Admin")',
+                                data: { roleId: roleId, userId : userId},
+                                success: function(result) {
+                                    if (result.success == true) {
+                                        toastr.success(result.message, 'تهانينا');
+                                        $('#grid').dxDataGrid('instance').refresh();
+
+                                    } else {
+                                        toastr.error(result.message, 'عفواً');
+                                    }
+                                }
+                            });
+                        }
+                    },
+                    cancel: {
+                        text: 'لا',
+                        action: function() {
+
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,39 @@
+﻿  body {
+      text-align: right;
+      direction: rtl;
+  }
+
+  .space-up {
+      margin-top: 50px;
+  }
+
+  .to-bottom {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+  }
+
+  .dropdown-menu {
+      text-align: right;
+  }
+
+  .radio input[type="radio"], .radio-inline input[type="radio"], .checkbox input[type="checkbox"], .checkbox-inline input[type="checkbox"] {
+      margin-left: 0;
+      margin-right: -20px;
+  }
+
+  .multiselect-container > li > a > label {
+      padding: 3px 40px 3px 20px;
+  }
+
+  .multiselect-filter .input-group-addon {
+      transform: scaleX(-1);
+  }
+
+  .multiselect-filter .input-group-addon .glyphicon-search {
+      transform: scaleX(-1);
+  }
+
+  .multiselect-filter .input-group-btn:last-child > .btn, .input-group-btn:last-child > .btn-group {
+      transform: scaleX(-1);
+  }

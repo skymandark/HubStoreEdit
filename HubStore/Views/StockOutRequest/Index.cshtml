@@ -1,0 +1,411 @@
+﻿@{
+    ViewBag.Title = "طلب اذن صرف";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div id="TableContainer">
+
+    <div id="accordion10">
+        <h2>اذون صرف معلقة</h2>
+        <div id="stockOutgrid"></div>
+    </div>
+    <div id="accordion11">
+        <h2>اوامر البيع</h2>
+        <div id="grid5"></div>
+
+    </div>
+
+
+</div>
+
+
+
+
+
+@section Scripts{
+    <script>
+        var dataTable;
+        var dataTable_2;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "StockOutRequest")'
+
+            });
+
+            dataTable = $("#stockOutgrid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function () { PopupStockInForm('@Url.Action("Save", "StockOutRequest")/?RequestId=0&SoId=0&IsSellOrder=' + true) }
+                        }
+                    });
+                },
+                onFocusedCellChanged: function(e) {
+                   // rowData = e.row.data;
+                   // currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                 stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "StockOutRequests"
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnAutoWidth: true,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+
+                    { dataField: "RequestId", caption: "كود " },
+                    { dataField: "ClientId", caption: "كود العميل"},
+                    { dataField: "ClientName", caption: "العميل" },
+                    { dataField: "BranchId", caption: "كود المخزن", visible: false },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "SellOrderId", caption: "م امر البيع", visible: false },
+                    { dataField: "SellOrderReceiptId", caption: "كود امر البيع" },
+                    { dataField: "TransferOrderId", caption: "م امر التحويل",visible: false },
+                    { dataField: "TransferReceiptId", caption: "رقم امر التحويل" },
+                    { dataField: "TransactionTypeName", caption: "نوعه" },
+                    { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "dd/MM/yyyy"},
+                    { dataField: "StepName", caption: "عند " },
+                    { dataField: "StatusName", caption: "الحالة" },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    { dataField: "IsSellOrder", caption: "نوع الأمر", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step == 19 && e.row.data.Status == 31;
+                                },
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step==19 && e.row.data.Status==31;
+                                },
+                                onClick: function(e) {
+                                    PopupStockInForm('@Url.Action("Save", "StockOutRequest")/?RequestId=' +
+                                        e.component.cellValue(e.row.rowIndex, "RequestId") + "&SoId=0&IsSellOrder=" + e.component.cellValue(e.row.rowIndex, "IsSellOrder")) ;
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+            $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadAllSellOrders", "StockOutRequest")'
+
+            });
+
+            dataTable_2 = $("#grid5").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+
+                    });
+                },
+                onRowPrepared: function (info) {
+                    debugger;
+                    if (info.rowType === 'data') {
+                        if (info.data.HasStockOut === true)
+                            info.rowElement.find("td").css('background', 'burlywood');
+
+                    }
+                },
+                 stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "SellOrders"
+                },
+                onFocusedCellChanged: function(e) {
+                   // rowData = e.row.data;
+                 //   currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+
+                height: 800,
+                paging: { pageSize: 100000 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "ReceiptId", caption: "كود ", visible: true },
+                    { dataField: "BaseId", caption: "م", visible: false },
+                    { dataField: "ClientId", caption: "كود العميل"},
+                    { dataField: "ClientName", caption: "العميل" },
+                    { dataField: "BranchId", caption: "كود المخزن", visible: false },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "dd/MM/yyyy"},
+                    { dataField: "RemarksArab", caption: "ملاحظات" },
+                    {
+                        type: "buttons",
+                        buttons: [
+
+                            {
+                                icon: "fas fa-cog",
+                                hint: "تفاصيل",
+                                onClick: function(e) {
+                                    PopupStockInForm('@Url.Action("Save", "StockOutRequest")/?RequestId=0&SoId=' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+        function StockInRequestForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitStockInRequestForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            dataTable_2.refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+        function PopupStockInForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف اذن الاستلام",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Invoices")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+                                  dataTable_2.refresh();
+
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    dataTable_2.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        $(document).ready(function () {
+
+         $(function () {
+        $("#accordion10").accordion({
+            collapsible: true,
+            active: false,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+        });
+
+
+    });
+        $(function () {
+        $("#accordion11").accordion({
+            collapsible: true,
+            active: 0,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+        });
+        });
+});
+
+
+
+
+          $(function() {
+    var $accordions = $("#accordion10").accordion({
+        collapsible: true,
+        active: false,
+        icons: false,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+    }).on('click', function() {
+       $("#accordion11").accordion("option", "active", 1);
+    });
+       });
+
+
+
+       $(function() {
+    var $accordions = $("#accordion11").accordion({
+        collapsible: true,
+        active: false,
+        icons: false,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+    }).on('click', function() {
+       $("#accordion10").accordion("option", "active", 1);
+    });
+});
+
+    </script>
+}

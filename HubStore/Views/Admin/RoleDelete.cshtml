@@ -1,0 +1,35 @@
+﻿
+@model Repository.IdentityData.UserIdentityRole
+@{
+	ViewBag.Title = "حذف الصلاحية";
+	Layout = "_Layout";
+}
+
+
+<form id="client-form" asp-controller="Admin" asp-action="RoleDelete" Method="post">
+
+	<!--Hidden -->
+	<input type="hidden" asp-for="Id" />
+
+	<div class="card mt-3" dir="rtl">
+		<h5 class="card-header text-center text-danger">هل أنت متأكد من حذف الصلاحية؟</h5>
+		<div class="card-body">
+
+			<!--Input - text -->
+			<div class="form-group row">
+				<label asp-for="Name" class="col-sm-2 col-form-label">اسم الصلاحية</label>
+				<div class="col-sm-4">
+					<input type="text" class="form-control" disabled="disabled" asp-for="Name">
+				</div>
+			</div>
+
+			<!--Button-->
+			<div class="form-group row">
+				<div class="col-sm-3">
+					<button type="submit" class="btn btn-danger">حذف</button>
+					<a asp-action="Roles" class="btn btn-primary">عودة</a>
+				</div>
+			</div>
+		</div>
+	</div>
+</form>

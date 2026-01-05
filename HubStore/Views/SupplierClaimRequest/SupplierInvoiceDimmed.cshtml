@@ -1,0 +1,325 @@
+﻿@model CoreOne.HubStore.ViewModels.SupplierInvoiceHeaderDto ;
+@{
+    ViewData["Title"] = "استلام طلب شراء";
+}
+
+@{
+    Layout = null;
+}
+
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+</style>
+
+
+<form id="submitMyForm" method="post" asp-controller="Invoices" asp-action="Save" onsubmit="return SubmitInvoicesForm(this)">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+
+        <div class="" style="margin-top: 8px;">
+
+            <div class="border border-info border-3">
+                <div class="row" style="margin: 5px;">
+                    <div class="col">
+                        <label>تاريخ المستند</label>
+                        <input asp-for="DocDate" type="text" class=" form-control datepicker" autocomplete="off" readonly />
+                        <span class="text-danger" asp-validation-for="DocDate"></span>
+                    </div>
+
+                    <div class="col">
+                        <label>كود المورد</label>
+                        <input readonly="readonly" asp-for="SupplierId" type="text" class="form-control" autocomplete="off" readonly />
+                        <span class="text-danger" asp-validation-for="SupplierId"></span>
+                    </div>
+
+
+                    <div class="col">
+                        <label>المورد</label>
+                        <input readonly="readonly" asp-for="SupplierName" type="text" class="form-control" autocomplete="off" readonly />
+                    </div>
+
+                    <div class="col">
+                        <label>كود امر الشراء</label>
+                        <input readonly="readonly" asp-for="PurchaseOrderId" type="text" class="form-control" autocomplete="off" readonly />
+                    </div>
+
+
+                    <div class="col">
+                        <label>مرجع</label>
+                        <input asp-for="Reference" type="text" class="form-control" autocomplete="off" readonly />
+                    </div>
+
+                    <div class="col">
+                        <label>تاريخ الادخال : </label>
+                        <input type="text" class="form-control" readonly="readonly" asp-for="EntryDate" readonly />
+                    </div>
+
+
+                </div>
+                <div class="row" style="margin: 5px;">
+                    <div class="col">
+                        <label>ملاحظات</label>
+                        <input type="text" class="form-control" asp-for="Remarks" readonly/>
+                    </div>
+                </div>
+            </div>
+            <div id="accordion">
+                <h5>تفاصيل أمر الشراء</h5>
+                <div id="gridStockHeader" style="margin-top: 8px; "></div>
+            </div>
+        </div>
+        <div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px">
+            <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" id="changeCancel" />
+        </div>
+    </div>
+</form>
+
+
+
+<script>
+
+    $(function () {
+         loadStockHeaders(@Model.BaseId);
+        DevExpress.config({
+            rtlEnabled: true
+        });
+
+        var arr = [];
+        var itemIds = [];
+        var firstLoad = true;
+
+
+        function loadStockHeaders(headerId) {
+            dxGridStockHeader = $("#gridStockHeader").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("ReadInvoiceDetail", "SupplierClaimRequest")',
+                    loadParams: { id: headerId},
+                    onBeforeSend: function (operation, ajaxSettings) {
+                        suppId = $("#SupplierId").val();
+                    }
+                }),
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.visible = false;
+                    var toolbarItems = e.toolbarOptions.items;
+                    $.each(toolbarItems, function (_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                allowColumnResizing: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 600,
+                paging: { pageSize: 10000 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                onContentReady: function(comp)
+                {
+                },
+                onEditingStart: function (e) {
+                   
+                },
+                onEditingEnd: function(e) {
+
+                },
+                onEditorPreparing: function (e) {
+                },
+
+                onCellClick: function (e) {
+
+                },
+                onRowValidating: function(e) {
+
+                    debugger;
+                    alert("onRowUpdating");
+                },
+                filterSyncEnabled: false,
+                editing: {
+                    mode: "batch",
+                    editEnabled: true,
+                    allowUpdating: true,
+                    startEditAction: "click",
+                    editOnKeyPress: true
+                },
+
+                columns: [
+                    { dataField: "Serial", caption: "كود" , allowEditing: false},
+                    { dataField: "ItemId", caption: "كود الصنف" , allowEditing: false},
+                    { dataField: "ItemName", caption: "اسم الصنف" , allowEditing: false,cssClass:"alignLeft"},
+                    { dataField: "PackageId", caption: "كود الوحده" , visible:false , allowEditing: false},
+                    { dataField: "PackageName", caption: "الوحده", allowEditing: false },
+                    { dataField: "Quantity", caption: "كمية الفاتورة" , allowEditing: false },
+                    { dataField: "ConsumerPrice", caption: "السعر" , allowEditing: false ,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+
+                    { dataField: "DiscountValue", caption: "خصم أساسى" , allowEditing: false ,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+                    { dataField: "AddedDiscountValue", caption: "خصم إضافى" , allowEditing: false ,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+                     { dataField: "TotalValue", caption: "الإجمالى" , allowEditing: false ,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+                      { dataField: "VatValue", caption: "الضريبة" , allowEditing: false ,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+                      { dataField: "NetValue", caption: "الصافى" , allowEditing: false ,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+                   
+                ],
+                 summary: {
+                totalItems: [{
+                        column: "ItemId",
+                        summaryType: "count",
+                        displayFormat: "{0}"
+                    },  {
+                        column: "Quantity",
+                        summaryType: "sum",
+                        valueFormat: 'fixedPoint',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, {
+                        column: "DiscountValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, {
+                        column: "AddedDiscountValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, {
+                        column: "VatValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, 
+                    {
+                        column: "TotalValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                         },
+                     {
+                        column: "NetValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                         },
+                     {
+                        column: "ConsumerPrice",
+                        summaryType: "count",
+                        displayFormat: "{0}"
+                    }
+
+                    // ...
+                ]
+            },
+                stateStoring: {
+                    enabled: false
+                },
+               
+            }).dxDataGrid("instance");
+
+        }
+
+    });
+
+    $(".datepicker").datepicker({
+        dateFormat: "dd/mm/yy",
+        showButtonPanel: true,
+        changeMonth: true,
+        changeYear: true,
+        showOtherMonths: true,
+        selectOtherMonths: true
+        //,yearRange: "1930:2020"
+    });
+
+
+    $(function () {
+        $("#accordion").accordion({
+            collapsible: true,
+            active: 0,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+        });
+    });
+
+    $(document).keypress(
+        function(event){
+            if (event.which == '13') {
+                event.preventDefault();
+            }
+        });
+
+    $('div')
+        .each(function(){ // loop through all matched elements
+            $(this).removeAttr("tabindex");
+        });
+
+</script>
+
+

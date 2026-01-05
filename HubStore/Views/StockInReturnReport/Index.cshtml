@@ -1,0 +1,152 @@
+﻿@{
+    ViewBag.Title = "طلب ارتجاع من اذن استلام";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @*@model CoreOne.CRM.Dtos.UserCanDoDto;*@
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("Read", "StockInReturnReport")',
+                key:'BaseId'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+                //onFocusedCellChanged: function(e) {
+                //    rowData = e.row.data;
+                //    currentRowIndex = e.row.rowIndex;
+                //    debugger;
+                //},
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "StockInReturn"
+                    // allowExportSelectedData: true
+                },
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "م", visible: false},
+                    { dataField: "ReceiptId", caption: "كود الطلب" },
+                    { dataField: "Reference", caption: "المرجع" },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "SupplierId", caption: "كود المورد" },
+                    { dataField: "SupplierName", caption: "المورد" },
+                    { dataField: "EntryDate", caption: "تاريخ الادخال",dataType: 'date',format: "dd/MM/yyyy" , visible: false},
+                    { dataField: "DocDate", caption: "تاريخ المستند", dataType: 'date', format: "dd/MM/yyyy" },
+                    { dataField: "TotalValue", caption: "القيمة الكلية", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalDiscount", caption: "خصم", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalAddedDiscount", caption: "خصم إضافي", format: { type: "fixedPoint", precision: 2 } },
+                    { dataField: "TotalPrice", caption: "السعر الكلي", format: { type: "fixedPoint", precision: 2 } },
+                    { dataField: "VatValue", caption: "الضريبة", format: { type: "fixedPoint", precision: 2 } },
+                    { dataField: "NetValue", caption: "الصافي", format: { type: "fixedPoint", precision: 2 }},
+                    { dataField: "Remarks", caption: "ملاحظات" , visible: false},
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-info",
+                                hint: "تفاصيل",
+                                onClick: function(e) {
+                                    PopupForm('@Url.Action("Details", "StockInReturnReport")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+    </script>
+}

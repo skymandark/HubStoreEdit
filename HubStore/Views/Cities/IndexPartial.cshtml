@@ -1,0 +1,166 @@
+﻿@{
+    Layout = null;
+}
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+    <h2 class="text-center" style="color: indigo">تكويد المدن</h2>
+    <div style="display: flex; justify-content: flex-end">
+        <a class="btn btn-success" id="btn-show" style="margin-bottom: 10px;" onclick="PopupCityForm('@Url.Action("Save","Cities")')"><i class="fas fa-plus" style="margin-right: 2px;"></i>إضافة</a>
+    </div>
+    <div id="TableContainer">
+        <table id="dataTable" class="table table-striped table-bordered" style="width:100%" dir="rtl" lang="ar">
+            <thead>
+                <tr>
+                    <th>الكود</th>
+                    <th>المدينة بالعربية</th>
+                    <th>المدينة بالانجليزية</th>
+                    <th>الدولة</th>
+                    <th>ملاحظات</th>
+                    <th></th>
+                </tr>
+            </thead>
+        </table>
+    </div>
+</div>
+
+
+
+@section Scripts{
+
+    <script>
+        var Popup, dataTable;
+        $(document).ready(function() {
+            debugger;
+            dataTable = $("#dataTable").DataTable({
+                "processing": true,
+                "serverSide": true,
+                "ajax": {
+                    "url": "/Cities/GetData/ @ViewBag.id",
+                    "type": "POST",
+                    "datatype": "json"
+                },
+                "columns": [
+                    { "data": "BaseId" },
+                    { "data": "Name_Arab" },
+                    { "data": "Name_Eng" },
+                    { "data": "CountryName" },
+                    { "data": "Notes" },
+                    {
+                        "data": "BaseId",
+                        "render": function(data) {
+                            return "<a class='btn btn-primary btn-sm' style='margin-left:5px' onclick=PopupCityForm('@Url.Action("Save", "Cities")/" +
+                                data +
+                                "')><i class='fas fa-edit'></i> تعديل</a><a class='btn btn-danger btn-sm' style='margin-left:5px' onclick=Delete(" +
+                                data +
+                                ")><i class='fas fa-trash'></i> حذف</a>";
+                        },
+                        "orderable": true,
+                        "searchable": true,
+                        "width": "150px"
+                    }
+                ],
+                "language": {
+                    "emptyTable": "لا يوجد بيانات , اضغط  علي زر <b>إضافة</b>",
+                    "info": "عرض _START_ الى _END_ من _TOTAL_ نتيجة",
+                    "infoEmpty": "",
+                    "infoFiltered": "(نتائج بحث من اجمالي _MAX_ نتيجة)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "عرض _MENU_ نتائج ",
+                    "loadingRecords": "تحميل...",
+                    "search": "بحث: ",
+                    "zeroRecords": "لا توجد نتائج مطابقة للبحث",
+                    "paginate": {
+                        "first": "الأول",
+                        "last": "الأخير",
+                        "next": "التالي",
+                        "previous": "السابق"
+                    }
+                },
+                "columnDefs": [{ "defaultContent": "-", "targets": "_all" }]
+            });
+        });
+
+
+        function PopupCityForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+    function SubmitCityForm(form) {
+        debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function (data) {
+                        debugger;
+                        if (data.status) {
+                            $('.modal').removeClass('in');
+                            $('.modal').attr("aria-hidden","true");
+                            $('.modal').css("display", "none");
+                            $('.ui-dialog').css("display", "none");
+                            $('.modal-backdrop').remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.ajax.reload();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف المدينة",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function (result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Cities")/' + id,
+                            success: function(data) {
+                                if (data.success) {
+                                    dataTable.ajax.reload();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

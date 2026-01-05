@@ -1,0 +1,1471 @@
+﻿@using Newtonsoft.Json
+@using Service.Extensions
+@model PurchaseOrderRequestVM
+@{
+    ViewData["Title"] = "طلب شراء";
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .k-grid-header .k-grid-header-wrap th.k-header {
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+
+    .jconfirm.jconfirm-white .jconfirm-box .jconfirm-title-c .jconfirm-icon-c, .jconfirm.jconfirm-light .jconfirm-box .jconfirm-title-c .jconfirm-icon-c {
+        float: right;
+        padding: 0px 7px;
+    }
+
+    .jconfirm.jconfirm-box div.jconfirm-title-c .jconfirm-title {
+        font-size: 16px;
+        font-weight: bold;
+    }
+</style>
+
+<form id="submitMyForm" onsubmit="return SubmitDirectOrderForm(this)">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;
+">
+        <input asp-for="RequestId" hidden />
+        <input asp-for="PurchaseOrderHeaderRequest.Notes" hidden />
+        <input asp-for="PurchaseOrderHeaderRequest.DocHeaderId" hidden />
+        <input asp-for="PurchaseOrderHeaderRequest.ActionType" hidden />
+        <input asp-for="PurchaseOrderHeaderRequest.UserDesc" hidden />
+        <input asp-for="PurchaseOrderHeaderRequest.Hide" hidden />
+
+
+        <div class="" style="margin-top: 8px;">
+            <div id="mainDiv" class="border border-info border-3">
+
+                <div class="row" style="margin: 5px;">
+                    <div class="col-2">
+                        <label>تاريخ المستند</label>
+                        <input asp-for="PurchaseOrderHeaderRequest.DocDate" type="text" class=" form-control datepicker" autocomplete="off" />
+                        <span class="text-danger" asp-validation-for="PurchaseOrderHeaderRequest.DocDate"></span>
+                    </div>
+                    <div class="col-3">
+                        <label>الفرع</label>
+                        <select asp-for="PurchaseOrderHeaderRequest.BranchId" class="form-control" id="BranchId" name="BranchId" asp-items="Model.BranchList.ToSelectListItem_Name(Model.PurchaseOrderHeaderRequest?.BranchId??0)"><option selected disabled value="">--اختر الفرع--</option></select>
+                        <span class="text-danger" asp-validation-for="PurchaseOrderHeaderRequest.BranchId"></span>
+                    </div>
+                    <div class="col-2">
+                        <label>كود المورد</label>
+                        <input type="text" class="form-control" asp-for="PurchaseOrderHeaderRequest.SupplierId" id="supplierId" name="supplierId" autocomplete="off" />
+                    </div>
+
+                    <div class="col-4">
+                        <label>اسم المورد</label>
+                        <input class="form-control" asp-for="PurchaseOrderHeaderRequest.supplierName" id="supplierName" name="supplierName" autocomplete="off" />
+                    </div>
+
+                </div>
+
+                <div class="row HideMeInApproval" style="margin: 5px;">
+                    <div class="col">
+                        <label>رقم تعامل المورد</label>
+                        <input class="form-control" id="SupplierTarget" name="supplierTarget" readonly="readonly" />
+                    </div>
+                    <div class="col">
+                        <label>مشترياتي من المورد</label>
+                        <input class="form-control" id="MyPurchases" name="MyPurchases" readonly="readonly" />
+                    </div>
+                    <div class="col">
+                        <label>المتبقي لتحقيق رقم التعامل</label>
+                        <input class="form-control" id="SupplierTargetRest" name="SupplierTargetRest" readonly="readonly" />
+                    </div>
+                </div>
+                <div class="row" style="margin: 5px;">
+                    <div class="col">
+                        <label>رقم الفاتورة المرجعي</label>
+                        <input class="form-control" type="text" autocomplete="off" asp-for="PurchaseOrderHeaderRequest.RemarksArab" />
+                    </div>
+                </div>
+            </div>
+
+            <div id="TableContainer" class=" k-rtl" style="margin: 8px;">
+                <div id="grid3" class="grid1" style="margin-top: 8px; "></div>
+                <div id="grid4" class="grid2" style="margin-top: 8px; "></div>
+            </div>
+
+        </div>
+        <div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px">
+            <input class="btn btn-success submitShortCut HideMeInApproval" id="SubmitOrder" style="margin-right: 10px;" type="submit" value="حفظ" />
+            <input class="btn btn-danger cancelShortCut" data-dismiss="modal" style="margin-right: 10px;" type="button" value="الغاء" id="changeCancel" />
+        </div>
+
+    </div>
+
+    <div id="fileuploader-container" class="HideMeInApproval">
+        <div class="border border-info border-3" style="margin-top: 5px;">
+            <div class="row" style="margin: 5px;">
+                <h6>اختر الصور المراد تحميلها</h6>
+                <div id="file-uploader"></div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.RequestId != 0)
+    {
+        <div class="">
+            <div class="border border-info border-3" style="margin-top: 5px;">
+                <div class="row" style="margin: 5px;">
+                    <h6>صور الفاتورة</h6>
+                    <table class="table table-stripped table-responsive" width="100%" border="0">
+                        <tbody>
+                            <tr class="d-flex">
+                                @foreach (var item in Model.Photos)
+                                {
+
+                                    <td class="col" id="pic-@item.FileId">
+                                        <span class="HideMeInApproval" style="width:70px;display:block;">
+                                            <a href="/Invoices/DownloadFile/@item.FileId" class="btn btn-success btn-sm"><i class="fas fa-download"></i></a>
+                                            <a class="btn btn-danger btn-sm" onclick="deleteFile(@item.FileId)"><i class="fas fa-times"></i></a>
+                                        </span>
+                                        <a data-fancybox="gallery" href='@item.FileUrl'>
+                                            <img src='@item.FileUrl' style="width: 200px; height: 200px;">
+                                        </a>
+
+
+                                    </td>
+                                }
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    }
+</form>
+
+
+<script src="~/js/NetValueAndVatValue-V02.3.js"></script>
+<script>
+
+        var mySupplierId = $("#supplierId").val();
+        var docDate = new Date();
+        var GlobalMinQuantity;
+        var PreStockInQuantity;
+        var CustomerPrice;
+        var grid3;
+
+        var PoHeader;
+        var StockInHeader;
+        var InvoiceHeader;
+
+        var detail = []; // For Purchase Order
+        var stockIndetailsArr = []; // For StockInDetails
+        var InvoicesDetailsArr = []; // ForSupplierInvoices
+
+        var currentRowIndex = 0;
+        var isExist = false;
+        var oldQuantity = 0, oldBonusQty = 0, oldTotal = 0, oldMainDiscountPercent = 0, oldAddedDiscountPercent = 0 , tempOrderId = 0 , oldExpireDate , oldBatchNumber;
+        var tempOrder = @Model.TempOrder !== 0 ? @Model.TempOrder : 0;
+
+        var transactionCalculation = new CalculateTransactions(0, 1, 0, false, 1, 1);
+        // global variables for calculations
+        var TotalValue;
+        var Quantity;
+        var NoVat;
+        var MainDiscountPercent;
+        var AddedDiscountPercent;
+        var BonusQty;
+        var MainDiscountValue;
+        var AddedDiscountValue;
+
+
+        $(document).ready(function () {
+            debugger;
+            DevExpress.config({
+                rtlEnabled: true
+            });
+            loadPOs(mySupplierId);
+
+            // بتجيب كل الأصناف بأسعار الموردين اذا كانت موجودة
+            function loadPOs(mySupplierId) {
+        debugger;
+        var docDate = moment($("#PurchaseOrderHeaderRequest_DocDate").val(), 'DD/MM/YYYY');
+
+        var grid3 = $("#grid3").dxDataGrid({
+            dataSource: DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadFilterDx", "DirectInvoicesAndStockIns")',
+                loadParams: {
+                    supplierId: mySupplierId,
+                    priceDate: docDate.toISOString(),
+                    PoDocDate: docDate.toISOString()
+                },
+                onBeforeSend: function (operation, ajaxSettings) {
+                    mySupplierId = $("#supplierId").val();
+                    docDate = moment($("#PurchaseOrderHeaderRequest_DocDate").val(), 'DD/MM/YYYY');
+                }
+            }),
+            onToolbarPreparing: function (e) {
+                var toolbarItems = e.toolbarOptions.items;
+                $.each(toolbarItems, function (_, item) {
+                    if (item.name === "saveButton" || item.name === "revertButton") {
+                        item.visible = false;
+                    }
+                });
+            },
+            columnAutoWidth: true,
+            editing: {
+                mode: "batch",
+                allowUpdating: true,
+                selectTextOnEditStart: true,
+                startEditAction: "click",
+                editOnKeyPress: true
+            },
+            allowColumnResizing: true,
+            columnResizingMode: "widget",
+            showBorders: true,
+            selection: {
+                mode: "single"
+            },
+            onFocusedCellChanged: function (e) {
+                currentRowIndex = e.row.rowIndex;
+            },
+            filterRow: { visible: true },
+            headerFilter: { visible: true },
+            remoteOperations: { sorting: true, paging: true, filtering: true },
+            columnSelector: true,
+            scrolling: {
+                mode: 'infinite',
+                preloadEnabled: false
+            },
+            height: 500,
+            paging: { pageSize: 30 },
+            pager: { showInfo: true, visible: true },
+            filterPanel: {
+                visible: true
+            },
+            columnChooser: { enabled: true },
+            columns: [
+                // --------------------
+                // Hidden or Read-Only Columns
+                // --------------------
+                { dataField: "SectionName", caption: "القسم الرئيسى", visible: false, allowEditing: false },
+                {
+                    dataField: "MainItemName",
+                    caption: "القسم الفرعى",
+                    visible: false,
+                    allowEditing: false
+                },
+                { dataField: "SubItemName", caption: "مجموعة الصنف", visible: false, allowEditing: false },
+                { dataField: "SupplierName", caption: "اسم المورد", visible: false, allowEditing: false },
+                { dataField: "ItemId", caption: "كود الصنف", allowEditing: false },
+                { dataField: "NoVAT", caption: "الضريبة", allowEditing: false, visible: false },
+                {
+                    dataField: "ItemName", caption: "اسم الصنف", allowEditing: false, cssClass: "alignLeft",
+                },
+                { dataField: "VendorName", caption: "المصنع", visible: false, allowEditing: false },
+                { dataField: "SupplierId", caption: "ك المورد", visible: false, allowEditing: false },
+                { dataField: "ActiveIngredientName", caption: "المادة الفعالة", visible: false, allowEditing: false },
+                { dataField: "BuyMainPackageName", caption: "اسم الوحده", allowEditing: false },
+                { dataField: "BuyMainPackageId", caption: "كود الوحده", visible: false, allowEditing: false },
+                { dataField: "BuySubPackageName", caption: "محتوي وحده الشراء", visible: false, allowEditing: false },
+                { dataField: "BuyTradeTypeName", caption: "نوع التداول للشراء", visible: false, allowEditing: false },
+                { dataField: "MedicineFormName", caption: "الشكل", visible: false, allowEditing: false },
+                { dataField: "ScientificGroupName", caption: "المجموعة العلمية", visible: false, allowEditing: false },
+                { dataField: "ScientificName", caption: "الاسم العلمي", visible: false, allowEditing: false },
+                { dataField: "SellMainPackageName", caption: "وحده بيع", visible: false, allowEditing: false },
+                { dataField: "SellSubPackageName", caption: "محتوي وحده البيع", visible: false, allowEditing: false },
+                { dataField: "SellTradeTypeName", caption: "نوع التداول للبيع", visible: false, allowEditing: false },
+                { dataField: "IsBatched", caption: "له رقم تشغيلة ؟", visible: false, allowEditing: false },
+                { dataField: "IsExpired", caption: "له تاريخ صلاحية ؟ ", visible: false, allowEditing: false },
+                { dataField: "BatchNumber", caption: "رقم التشغيلة",visible: false, allowEditing: false, cssClass: "ColumnsAutomatic" },
+                {
+                    dataField: "ExpireDate",
+                    caption: "تاريخ الصلاحية",
+                    allowEditing: true,
+                    dataType: 'date',
+                    format: "MM/yyyy",
+                    visible: false,
+                    cssClass: "ColumnsAutomatic",
+                    editorOptions: {
+                        maxZoomLevel: 'year',
+                        minZoomLevel: 'century',
+                    }
+                },
+                { dataField: "IsPromoted", caption: "عرض ؟", allowEditing: false },
+
+                // --------------------
+                // Editable Columns
+                // --------------------
+                {
+                    dataField: "CustomerPrice",
+                    caption: "السعر",
+                    format: { type: "fixedPoint", precision: 2 },
+                    allowEditing: true,cssClass: "ColumnsAutomatic",
+                    validationRules: [
+                        { type: "required", message: "السعر مطلوب" },
+                        { type: "range", min: 0.01, message: "السعر يجب أن يكون أكبر من صفر" }
+                    ]
+                },
+                {
+                    dataField: "Quantity",
+                    caption: "الكمية",cssClass: "ColumnsAutomatic",
+                    format: { type: "fixedPoint", precision: 0 },
+                    allowEditing: true,
+                    validationRules: [
+                        { type: "required", message: "الكمية مطلوبة" },
+                        { type: "range", min: 1, message: "الكمية يجب أن تكون على الأقل 1" }
+                    ]
+                },
+                {
+                    dataField: "BounsQuantity",
+                    visible: false,
+                    caption: "بونص",
+                    format: { type: "fixedPoint", precision: 0 },
+                    allowEditing: true,
+                    // calculateCellValue: function (e) {
+                    //       return e.BounsQuantity;
+
+                    //    }
+                },
+                {
+                    dataField: "Vat",
+                    caption: "الضريبة (%)",cssClass: "ColumnsAutomatic",
+                    format: { type: "fixedPoint", precision: 2 },
+                    allowEditing: true,
+                    validationRules: [
+                        { type: "required", message: "الضريبة مطلوبة" },
+                        { type: "range", min: 0, max: 100, message: "الضريبة يجب أن تكون بين 0 و 100" }
+                    ]
+                },
+
+                // --------------------
+                // Calculated Read-Only Columns
+                // --------------------
+                {
+                    dataField: "TotalValue",
+                    caption: "قيمة",
+                    allowEditing: false,
+                    format: { type: "fixedPoint", precision: 2 },
+                    calculateCellValue: function (data) {
+                        // Calculate Total Value: (CustomerPrice * Quantity) + VAT
+                        if (data.Vat == 0) {
+                            return data.CustomerPrice * data.Quantity;
+                        } else {
+                            return data.CustomerPrice * data.Quantity * (1 + data.Vat / 100);
+                        }
+                    }
+                },
+                {
+                    dataField: "VatValue",
+                    caption: "قيمة الضريبة",
+                    allowEditing: false,
+                    format: { type: "fixedPoint", precision: 2 },
+                    calculateCellValue: function (data) {
+                        // Calculate VAT Value: TotalWithoutVAT * (Vat / 100)
+                            if (data.Vat == 0) {
+                            return 0;
+                        } else {
+                            return data.CustomerPrice * data.Quantity * (data.Vat / 100);
+                        }
+                    }
+                },
+                {
+                    dataField: "PharmacyPrice",
+                    caption: "سعر الصيدلية",
+                    allowEditing: false,
+                    visible: false,
+                    format: { type: "fixedPoint", precision: 2 },
+                    calculateCellValue: function (data) {
+                        // Example calculation: TotalValue divided by Quantity
+                        if (data.Quantity > 0) {
+                            return data.TotalValue / data.Quantity;
+                        } else {
+                            return 0;
+                        }
+                    }
+                },
+                {
+                    dataField: "NetValue",
+                    caption: "صافى",
+                    allowEditing: false,
+                    format: { type: "fixedPoint", precision: 2 },
+                    calculateCellValue: function (data) {
+                        // Example calculation: TotalValue (adjust as per your business logic)
+                        if (data.Vat == 0) {
+                            return data.CustomerPrice * data.Quantity;
+                        } else {
+                            return data.CustomerPrice * data.Quantity * (1 + data.Vat / 100);
+                        }
+                    }
+                },
+
+                // --------------------
+                // Additional Read-Only Columns
+                // --------------------
+                {
+                    dataField: "TotalQuantities",
+                    caption: "إجمالى الكميات",
+                    allowEditing: false,
+                    format: { type: "fixedPoint", precision: 2 },
+                    calculateCellValue: function (e) {
+                        var bonusQty = parseFloat(e.BonusQuantity) || 0;
+                        var total = parseFloat(e.Quantity) || 0;
+                        return total + bonusQty;
+                    }
+                },
+                // --------------------
+                // Action Buttons
+                // --------------------
+                {
+                    type: "buttons",
+                    buttons: [
+                        {
+                            icon: "fas fa-arrow-down",
+                            hint: "اضافة",
+                            onClick: function (e) {
+                                addRow(e.row.data);
+                            }
+                        }
+                    ]
+                }
+            ],
+
+            // --------------------
+            // Event Handlers
+            // --------------------
+            onCellValueChanged: function (e) {
+                // Only respond to changes in Quantity, CustomerPrice, or Vat
+                if (e.data) {
+                    var editableFields = ["Quantity", "CustomerPrice", "Vat"];
+                    if (editableFields.includes(e.column.dataField)) {
+                        var data = e.data;
+
+                        // Parse input values
+                        var quantity = parseFloat(data.Quantity) || 0;
+                        var customerPrice = parseFloat(data.CustomerPrice) || 0;
+                        var vatPercentage = parseFloat(data.Vat) || 0;
+
+                        // Calculate Total Without VAT
+                        var totalWithoutVAT = customerPrice * quantity;
+
+                        // Calculate VAT Value
+                        var vatValue = data.NoVAT ? 0 : (totalWithoutVAT * (vatPercentage / 100));
+
+                        // Calculate Total Value with VAT
+                        var totalValue = totalWithoutVAT + vatValue;
+
+                        // Calculate Pharmacy Price (example logic)
+                        var pharmacyPrice = quantity > 0 ? totalValue / quantity : 0;
+
+                        // Assign calculated values back to the data object
+                        data.TotalValue = totalValue;
+                        data.VatValue = vatValue;
+                        data.PharmacyPrice = pharmacyPrice;
+                        data.NetValue = totalValue; // Adjust based on your business logic
+
+                        // Update the grid's calculated columns
+                        var gridInstance = e.component;
+                        gridInstance.cellValue(e.row.rowIndex, 'TotalValue', totalValue);
+                        gridInstance.cellValue(e.row.rowIndex, 'VatValue', vatValue);
+                        gridInstance.cellValue(e.row.rowIndex, 'PharmacyPrice', pharmacyPrice);
+                        gridInstance.cellValue(e.row.rowIndex, 'NetValue', data.NetValue);
+                    }
+                }
+            },
+
+            // Optional: Handle row updates if needed
+            onRowUpdated: function (e) {
+                // Implement any additional logic upon row update
+            },
+
+            onEditingStart: function (e) {
+                // Implement any logic needed when editing starts
+            },
+
+            onEditingEnd: function (e) {
+                // Implement any logic needed when editing ends
+            },
+
+            onRowValidating: function (e) {
+                // Implement any custom validation if necessary
+            }
+        });
+    }
+
+
+
+    // بيجيب التارجت بناءا على كود المورد
+            $("#supplierId").change(function () {
+                getSupplierTarget($("#supplierId").val());
+            });
+
+    // بيجيب التارجت بناءا على اسم المورد
+            $("#supplierName").change(function () {
+                getSupplierTarget($("#supplierId").val());
+            });
+
+            // بتجيب التارجت بتاع المورد ده
+            getSupplierTarget($("#supplierId").val());
+            function getSupplierTarget(supplierId) {
+                $.ajax({
+                    url: "/PurchaseOrderRequest/GetSupplierTarget",
+                    type: 'GET',
+                    data: { supplierId: supplierId },
+                    success: function (data) {
+                        var myData = data;
+                        $("#SupplierTarget").val(myData.SupplierTarget);
+                        $("#MyPurchases").val(myData.MyPurchases);
+                        $("#SupplierTargetRest").val(myData.SupplierTargetRest);
+                    }
+                });
+            }
+
+
+            // بنتأكد هل التيمب فاضى و لا لأ عشان لو فيه بيانات خاصة بالأوامر المباشرة يتم عرضها
+    @if (Model.DirectTempDataList == null)
+    {
+        @:var grid4 = [];
+    }
+    else
+    {
+        @:var grid4=@Html.Raw(JsonConvert.SerializeObject(Model.DirectTempDataList));
+    }
+
+
+            // بتعدل عواميد الجريد عشان ساعات مبتبقاش فى مكانها المظبوط
+               function resolveAfter2Seconds() {
+                  return new Promise(resolve => {
+                    setTimeout(() => {
+                      resolve('resolved');
+                    }, 600);
+                  });
+                }
+
+
+            // الجريد النهائية اللى فيها تفاصيل الأمر المباشر
+            $("#grid4").dxDataGrid({
+                dataSource: grid4,
+                onToolbarPreparing: function(e) {
+                    var toolbarItems = e.toolbarOptions.items;
+                    $.each(toolbarItems,
+                        function(_, item) {
+                            if (item.name == "saveButton" || item.name == "revertButton") {
+                                item.visible = false;
+                            }
+                        });
+                },
+                allowColumnResizing: true,
+                columnResizingMode: "nextColumn",
+                showBorders: true,
+                columnSelector: true,
+                sorting: {
+                    mode: "multiple" // or "single" | "none"
+                },
+                selection: {
+                    mode: "single"
+                },
+                onFocusedCellChanged: function (e) {
+                    debugger;
+                },
+                onKeyDown: function (e) {
+                },
+
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                //remoteOperations: { sorting: true, paging: true, filtering: true },
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                paging: { pageSize: 20000 },
+                filterPanel: {
+                    visible: true
+                },
+                   //stateStoring: {
+                   //     enabled: true,
+                   //     type: "localStorage",
+                   //     storageKey: "PurchaseOrderFinalGridDxDataGrid"
+                   // },
+
+                filterSyncEnabled: false,
+                columns: [
+                    { dataField: "ItemId", caption: "كود الصنف", allowEditing: false, dataType: "number" },
+                    { dataField: "ItemName", caption: "اسم الصنف", allowEditing: false  , dataType: "string" , cssClass: "alignLeft",
+                        //cellTemplate: function (cellElement, cellInfo) {
+                        //    if (cellInfo.data.ItemName.length > 12) {
+                        //        var tipid2 = cellInfo.data.ItemId + "2";
+                        //        var sitetextid2 = cellInfo.data.ItemId + "s2";
+
+                        //        $("<div id=" + tipid2 + "></div><div id=" + sitetextid2 + "><div>").text(cellInfo.data.ItemName.substring(0, 12)).appendTo(cellElement);
+
+                        //        $("#" + tipid2).dxTooltip({
+                        //            target: "#" + sitetextid2,
+                        //            showEvent: "dxhoverstart",
+                        //            hideEvent: "dxhoverend",
+                        //            position: "right",
+                        //            contentTemplate: function (contentElement) {
+                        //                contentElement.html("<b>" + JSON.stringify(cellInfo.data.ItemName) + "</b>");
+                        //            }
+                        //        });
+                        //    }
+                        //    else {
+                        //        $('<a/>').addClass('dx-link').text(cellInfo.data.ItemName).appendTo(cellElement);
+                        //    }
+                        //}
+                    },
+                    { dataField: "BatchNumber", caption: "رقم التشغيلة", allowEditing:false,visible: false},
+                    {
+                        dataField: "ExpireDate",
+                        caption: "تاريخ الصلاحية",visible: false,
+                        allowEditing: false,
+                        dataType: 'date',
+                        format: "MM/yyyy",
+                        editorOptions: {
+                            maxZoomLevel: 'year',
+                            minZoomLevel: 'century',
+                        }
+                    },
+                    { dataField: "PackageName", caption: "اسم الوحده", allowEditing: false  , dataType: "string"},
+                    { dataField: "PackageId", caption: "كود الوحده", visible: false,allowEditing: false, dataType: "number" },
+                    {
+                        dataField: "Price", caption: "السعر", allowEditing: false, dataType: "number",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        }
+                    },
+                    {
+                        dataField: "Quantity", caption: "الكمية", dataType: "number", allowEditing: false,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 0
+                        }
+                    },
+                    {
+                        dataField: "TotalValue", caption: "القيمة", allowEditing: false,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+                    },
+                    {
+                        dataField: "BonusQuantity", caption: "بونص",visible: false, dataType: "number", allowEditing: false,
+                        format: {
+                            type: "fixedPoint",
+                            precision: 0
+                        }
+
+                    },
+                    {
+                        caption: "خصم أساسي",visible: false,
+                        columns: [{
+                            dataField: "MainDiscountPercent",visible: false, allowEditing: false,
+                            caption: "نسبة",
+                            format: {
+                                type: "fixedPoint",
+                                precision:2
+                            },
+                            //calculateCellValue: function (e) {
+                            //    return ((e.TotalValue - e.Totalprice)/ e.TotalValue) * 100;
+
+                            //}
+                            },
+                            {
+                                dataField: "MainDiscountValue",visible: false, allowEditing: false,
+                                caption: "قيمة",
+                                format: {
+                                    type: "fixedPoint",
+                                    precision: 2
+                                },
+                                //calculateCellValue: function (e) {
+                                //    return e.TotalValue - e.TotalPrice;
+                                //}
+                            }
+
+                        ]
+                    },
+                    {
+                        caption: "خصم إضافي",visible: false,
+                        columns: [{
+                            dataField: "AddedDiscountPercent", allowEditing: false,
+                            caption: "نسبة",visible: false
+                            //calculateCellValue: function (e) {
+                            //    return 0;
+                            //}
+
+                            },
+                            {
+                                dataField: "AddedDiscountValue",
+                                caption: "قيمة",
+                                format: {
+                                    type: "fixedPoint", allowEditing: false,
+                                    precision: 2
+                                },
+                                //calculateCellValue: function (e) {
+                                //    return 0;
+                                //}
+                            }
+
+                        ]
+                    },
+                    {
+                        dataField: "TotalPrice",
+                        allowEditing: false,
+                        caption: "صافى قبل الضريبة",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+                        calculateCellValue: function (e) {
+                            if (e) {
+                                var Total = e.Quantity * e.Price;
+                                return Total;
+                            }
+                        }
+
+
+                    },
+                    {
+                        dataField: "VatValue", allowEditing: false,
+                        caption: "الضريبة",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+
+                    },
+                    {
+                        dataField: "NetValue", allowEditing: false,
+                        caption: "الصافى",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+
+                    },
+                    {
+                        dataField: "TotalQuantities", allowEditing: false,
+                        caption: "إجمالى الكميات",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+                        calculateCellValue: function (e) {
+                            if (e) {
+                                var Total = e.Quantity;
+                                return Total;
+                            }
+                        }
+                    },
+                    { dataField: "TempOrder", caption: "TempOrder" , visible: false},
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon:"fas fa-trash",
+                                hint: "حذف",
+                                onClick: function (e) {
+                                    debugger;
+                                   removeRow(e.row.data , e.row.data.TempOrder );
+                                }
+                            }
+                        ]
+                    },
+
+
+                ],
+                summary: {
+                    totalItems: [{
+                            column: "ItemId",
+                            summaryType: "count",
+                            displayFormat: "{0}"
+                        }, {
+                            column: "ValueAfterTaxes",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        }, {
+                            column: "Quantity",
+                            summaryType: "sum",
+                            valueFormat: 'fixedPoint',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        }, {
+                            column: "TotalValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        }, {
+                            column: "MainDiscountValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        }, {
+                            column: "AddedDiscountValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },  {
+                            column: "ValueAfterDeduction",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                          {
+                            column: "TotalPrice",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                            {
+                            column: "VatValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                              {
+                            column: "NetValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                        {
+                            column: "TotalQuantities",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                        {
+                            column: "PharmacyPrice",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+
+                        // ...PharmacyPrice
+                    ]
+                }
+            });
+
+
+            // بتضيف ريكورد جديد فى الجريد الأخيرة
+            function addRow(object) {
+                debugger;
+                var dataGrid = $("#grid3").dxDataGrid('instance');
+                var itemId = dataGrid.cellValue(currentRowIndex, 'ItemId');
+                var quantity = dataGrid.cellValue(currentRowIndex, 'Quantity');
+                var minQty = dataGrid.cellValue(currentRowIndex, 'MinQuantity');
+                var BonusQty = 0;
+                var MainDiscountPercent = dataGrid.cellValue(currentRowIndex, 'MainDiscount');
+                var AddedDiscountPercent = dataGrid.cellValue(currentRowIndex, 'AddedDiscount');
+                var total = quantity + BonusQty;
+                var TotalQty = quantity + BonusQty;
+                var BatchNumber = dataGrid.cellValue(currentRowIndex, 'BatchNumber');
+                var ExpireDate = dataGrid.cellValue(currentRowIndex, 'ExpireDate');
+                var IsExpired = dataGrid.cellValue(currentRowIndex, 'IsExpired');
+                var IsBatched = dataGrid.cellValue(currentRowIndex, 'IsBatched');
+
+                 if (BatchNumber == null || BatchNumber == "" || BatchNumber == " ") {
+                     if (IsBatched == true) {
+                         $.alert({
+                             title: "عفوا",
+                             content: "من فضلك ادخل رقم التشغيلة "
+                         });
+                         return false;
+                     }
+                }
+
+                if (ExpireDate == null || ExpireDate == "Invalid date") {
+                    if (IsExpired == true) {
+                        $.alert({
+                            title: "عفوا",
+                            content: "من فضلك ادخل تاريخ الصلاحية"
+                        });
+                        return false;
+                    }
+                    //else {
+                    //    ExpireDate = moment('1901-1-1').format("MM/DD/YYYY");
+                    //}
+                }
+
+
+                if ((quantity <= 0 && BonusQty <= 0) || (quantity <= 0 && BonusQty == null)) {
+                    $.alert({
+                        title: "عفوا",
+                        content: "الكمية صفر!!!!"
+                    });
+                    return false;
+                }
+                else if (quantity < minQty && BonusQty <= 0) {
+                    $.alert({
+                        title: "عفوا",
+                        content: "الكمية اقل من الحد الادنى للطلب!!!!"
+                    });
+
+                }
+                else {
+                    if (grid4.length > 0) {
+                        checkIfItemExist(itemId,BatchNumber,ExpireDate);
+                        if (isExist == false) {
+                            tempOrder++;
+                            tempOrderId = tempOrder;
+                            Push$Grid(false,tempOrder);
+                        } else {
+                            askToEdit(quantity, BonusQty, TotalQty, MainDiscountPercent, AddedDiscountPercent ,itemId , moment(ExpireDate).format('MM/YYYY') , BatchNumber);
+                        }
+                    }
+
+                    else {
+                        tempOrder++;
+                        tempOrderId = tempOrder;
+                        Push$Grid(false, tempOrder);
+                    }
+                }
+
+            }
+
+            // بتشوف هل الصنف ده موجود فى الجريد النهائية و لا لأ
+             function checkIfItemExist(itemId,BatchNumber,ExpireDate) {
+                    isExist = false;
+                    var grid = $("#grid4").dxDataGrid('instance');
+
+                    for (var i = 0; i < grid.totalCount(); i++) {
+                        var itemIdGrid = grid.cellValue(i, "ItemId");
+                        var BatchNumberGrid = grid.cellValue(i, "BatchNumber");
+                        var ExpireDateGrid = grid.cellValue(i, "ExpireDate");
+
+                        moment(ExpireDate).format('MM/YYYY')
+                        if (itemId == itemIdGrid && BatchNumberGrid == BatchNumber && moment(ExpireDate).format('MM/YYYY') == moment(ExpireDateGrid).format('MM/YYYY')) {
+                            isExist = true;
+                            break;
+                        }
+                        else {
+                            continue;
+                        }
+                    }
+             }
+
+            // بتظهر ال Confiramtion box الخاص بتعديل بيانات صنف محدد
+              function askToEdit(quantity, BonusQty, TotalQty, MainDiscountPercent, AddedDiscountPercent,itemId, ExpireDate , BatchNumber)
+              {
+                  getOldData(itemId, ExpireDate, BatchNumber); // Get Old Values From Grid4 Before Update
+
+                 $.confirm({
+                     icon: 'fa fa-search-plus',
+                                    title: 'هل تريد تعديل هذا الصنف ؟',
+                                    content: '<table style="direction:rtl" class="table table-bordered"><thead><tr><th scope="col">#</th><th scope="col">القيمة الحالية</th><th scope="col">بدلا من </th></tr></thead><tbody><tr><th scope="row">الكمية</th><td>' + quantity + '</td><td>' + oldQuantity + '</td></tr > <tr><th scope ="row">البونص</th><td>' + BonusQty + '</td><td>' + oldBonusQty + '</td></tr><tr><th scope="row">الخصم الأساسى</th><td>' + MainDiscountPercent + ' %  </td><td>' + oldMainDiscountPercent + ' %  </td></tr><tr><th scope="row">الخصم الأضافى</th><td>' + AddedDiscountPercent + ' % </td><td>' + oldAddedDiscountPercent + ' % </td></tr><tr><th scope="row">إجمالى الكميات</th><td>' + TotalQty + '</td><td>' + oldTotal + '</td></tr>        <tr><th scope="row">تاريخ الصلاحية</th><td>' + ExpireDate + '</td><td>' + oldExpireDate + '</td></tr> <tr><th scope="row">التشغيلة</th><td>' + BatchNumber + '</td><td>' + oldBatchNumber + '</td></tr></tbody ></table > ',
+                    type: 'green',
+                    draggable: true,
+                    typeAnimated: true,
+                    buttons: {
+                        cancel: {
+                            text: 'انهاء',
+                            action: function () {
+                            }
+                        },
+                        formSubmit: {
+                            text: 'تعديل',
+                            btnClass: 'btn-green',
+                            action: function () {
+                                removeRowAndKeepTemp(itemId, ExpireDate, BatchNumber);
+                                Push$Grid(true,tempOrderId);
+                            }
+                        }
+                    }
+                  });
+              }
+
+
+            // بتجيب الداتا القديمة بتاعت الريكورد ده قبل التعديل
+            function getOldData(itemId, ExpireDate, BatchNumber) {
+                var grid = $("#grid4").dxDataGrid('instance');
+
+                for (var i = 0; i < grid.totalCount(); i++) {
+                    var itemIdGrid = grid.cellValue(i, "ItemId");
+                   var  gridExpireDate = moment(grid.cellValue(i, "ExpireDate")).format('MM/YYYY');
+                    var gridBatchNumber = grid.cellValue(i, "BatchNumber");
+
+                    if (itemIdGrid == itemId && ExpireDate == gridExpireDate && BatchNumber == gridBatchNumber) {
+                        oldQuantity = grid.cellValue(i, "Quantity");
+                        oldBonusQty = grid.cellValue(i, "BonusQuantity");
+                        oldTotal = grid.cellValue(i, "TotalQuantities");
+                        oldMainDiscountPercent = grid.cellValue(i, "MainDiscountPercent");
+                        oldAddedDiscountPercent = grid.cellValue(i, "AddedDiscountPercent");
+                        tempOrderId = grid.cellValue(i, "TempOrder");
+                        oldExpireDate = moment(grid.cellValue(i, "ExpireDate")).format('MM/YYYY');
+                        oldBatchNumber = grid.cellValue(i, "BatchNumber");
+                        break;
+                    } else {
+                        continue;
+                    }
+                }
+            }
+
+            // بتنزل ريكورد جديد للجريد الأخيرة
+            function Push$Grid(isUpdate, tempOrder) {
+                debugger;
+                var dataGrid = $("#grid3").dxDataGrid('instance');
+
+                // fpr PurchaseOrder
+                  var object = {
+                      ItemId: dataGrid.cellValue(currentRowIndex, 'ItemId'),
+                      ItemName: dataGrid.cellValue(currentRowIndex, 'ItemName'),
+                      PackageName: dataGrid.cellValue(currentRowIndex, 'BuyMainPackageName'),
+                      PackageId: dataGrid.cellValue(currentRowIndex, 'BuyMainPackageId'),
+                      Price: dataGrid.cellValue(currentRowIndex, 'CustomerPrice'),
+                      Quantity: dataGrid.cellValue(currentRowIndex, 'Quantity'),
+                      TotalValue: dataGrid.cellValue(currentRowIndex, 'TotalValue'),
+                      BonusQuantity: 0,
+                      MainDiscountPercent: dataGrid.cellValue(currentRowIndex, 'MainDiscount'),
+                      MainDiscountValue: dataGrid.cellValue(currentRowIndex, 'MainDiscountValue'),
+                      AddedDiscountPercent: dataGrid.cellValue(currentRowIndex, 'AddedDiscount'),
+                      AddedDiscountValue: dataGrid.cellValue(currentRowIndex, 'AddedDiscountValue'),
+                      VatValue: dataGrid.cellValue(currentRowIndex, 'VatValue'),
+                      NetValue: dataGrid.cellValue(currentRowIndex, 'NetValue'),
+                      TotalQuantities: dataGrid.cellValue(currentRowIndex, 'TotalQuantities'),
+                      TotalPrice: dataGrid.cellValue(currentRowIndex, 'TotalPrice'),
+                      NoVat: dataGrid.cellValue(currentRowIndex, 'NoVat'),
+                      BatchNumber: dataGrid.cellValue(currentRowIndex, 'BatchNumber'),
+                      ExpireDate:moment(dataGrid.cellValue(currentRowIndex, 'ExpireDate'), "DD/MM/YYYY").format("MM/DD/YYYY") == "Invalid date" ? null : moment(dataGrid.cellValue(currentRowIndex, 'ExpireDate'), "DD/MM/YYYY").format("MM/DD/YYYY"),
+                      //ExpireDate:moment(dataGrid.cellValue(currentRowIndex, 'ExpireDate'), "DD/MM/YYYY").format("MM/DD/YYYY") == "Invalid date" ? moment('1901-1-1').format("MM/DD/YYYY") : moment(dataGrid.cellValue(currentRowIndex, 'ExpireDate'), "DD/MM/YYYY").format("MM/DD/YYYY"),
+                      TempOrder: tempOrder,
+                      PharmacyPrice :dataGrid.cellValue(currentRowIndex, 'PharmacyPrice')
+                  };
+                grid4.push(object);
+
+                      $.notify("تم الاضافة",
+                    {
+                        globalPosition: "top center",
+                        className: "success"
+                    });
+                  $('#grid4').dxDataGrid('instance').refresh();
+
+                sendTempData(object,isUpdate,tempOrderId);
+            }
+
+
+            // بتحذف ريكورد من الجريد الأخيرة
+            function removeRow(data , tempOrderId) {
+                debugger;
+                grid4.forEach(function (item, index) {
+                    if (item.ItemId === data.ItemId && item.BatchNumber === data.BatchNumber && moment(item.ExpireDate, "MM/dd/YYYY").format("MM/YYYY") === moment(data.ExpireDate, "MM/dd/YYYY").format("MM/YYYY")) {
+                        grid4.splice(index, 1);
+                    }
+                });
+                $('#grid4').dxDataGrid('instance').refresh();
+
+                if (grid4.length > 0) {
+                    removeTemp(tempOrderId);
+                } else {
+                    clearTempData();
+                }
+            }
+
+
+            // بتحذف ريكورد من التيمب عند حذفه من الجريد الأخيرة
+            function removeRowAndKeepTemp(itemId, ExpireDate, BatchNumber) {
+                debugger;
+                grid4.forEach(function (item, index) {
+                    if (item.ItemId == itemId && item.BatchNumber === BatchNumber && moment(item.ExpireDate, "MM/dd/YYYY").format("MM/YYYY") === moment(ExpireDate, "MM/dd/YYYY").format("MM/YYYY")) {
+                        grid4.splice(index, 1);
+                    }
+                });
+                $('#grid4').dxDataGrid('instance').refresh();
+            }
+
+            // بتجيب كود المورد
+            $(document).on('keydown', '#supplierName', function (e) {
+                var idInput = $("#supplierId");
+                $("#supplierName").autocomplete({
+                    source: function (request, response) {
+                        $.get("/DirectInvoicesAndStockIns/GetSupplierName/", { term: request.term }, response);
+                        debugger;
+                    },
+                    minLength: 1,
+                    select: function (event, ui) {
+                        debugger;
+                        $(idInput).val(ui.item.SupplierId);
+                        loadPOs(ui.item.SupplierId);
+                    }
+                });
+            });
+
+            // بتجيب اسم المورد
+            $(document).on('keydown', '#supplierId', function (e) {
+                var nameInput = $("#supplierName");
+                $("#supplierId").autocomplete({
+                    source: function (request, response) {
+                        debugger;
+                        $.get("/DirectInvoicesAndStockIns/GetSupplierId/", { term: request.term }, response);
+                    },
+                    minLength: 1,
+                    select: function (event, ui) {
+                        debugger;
+                        $(nameInput).val(ui.item.SupplierName);
+                        loadPOs(ui.item.SupplierId);
+
+                    }
+                });
+            });
+
+
+            // بتجهز البيانات الخاصة بالهيدر بتاع امر الشراء قبل ما يتحفظ فى الداتا بيز
+            function buildPurchaseOrderHeader() {
+
+                PoHeader = {
+                     DocDate: moment($("#PurchaseOrderHeaderRequest_DocDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"),
+                     SupplierId: $('#supplierId').val(),
+                     InvoiceId: null,
+                     StatusId: 1,
+                     VatPercent: $('#PurchaseOrderHeaderRequest_VatPercent').val(),
+                     VatValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('VatValue'),
+                     TotalValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('TotalValue'),
+                     NetValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('NetValue'),
+                     TotalPrice: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('TotalPrice'),
+                     TotalDiscount: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('MainDiscountValue'),
+                     TotalAddedDiscount: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('AddedDiscountValue'),
+                     BranchId: $('#BranchId').val(),
+                     BranchStockId: null,
+                    CustomerId: null,
+                     Closed: false,
+                     RemarksArab: $('#PurchaseOrderHeaderRequest_RemarksArab').val(),
+                     RemarksEng: $('#PurchaseOrderHeaderRequest_RemarksEng').val(),
+                     Notes: $('#PurchaseOrderHeaderRequest_Notes').val(),
+                     DocHeaderId: $('#PurchaseOrderHeaderRequest_DocHeaderId').val(),
+                     ActionType: $('#PurchaseOrderHeaderRequest_ActionType').val(),
+                     UserDesc: $('#PurchaseOrderHeaderRequest_UserDesc').val(),
+                     Hide: $('#PurchaseOrderHeaderRequest_Hide').val()
+                 };
+        }
+
+             // بتجهز البيانات الخاصة بالهيدر بتاع اذن الأستلام قبل ما يتحفظ فى الداتا بيز
+             function buildStockInHeader() {
+                 StockInHeader = {
+                     DocDate: moment($("#PurchaseOrderHeaderRequest_DocDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"),
+                     SupplierId: $('#supplierId').val(),
+                     TotalValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('TotalValue'),
+                     VatValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('VatValue'),
+                     BranchId: $('#BranchId').val(),
+                     RemarksArab: $('#PurchaseOrderHeaderRequest_RemarksArab').val(),
+                     ActionType: $('#PurchaseOrderHeaderRequest_ActionType').val(),
+                     UserDesc: $('#PurchaseOrderHeaderRequest_UserDesc').val(),
+                     Hide: $('#PurchaseOrderHeaderRequest_Hide').val(),
+                     NetValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('NetValue'),
+                     TotalAddedDiscount: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('AddedDiscountValue'),
+                     TotalDiscount: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('MainDiscountValue'),
+                     TotalPrice: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('TotalPrice'),
+                     DocHeaderId: $('#PurchaseOrderHeaderRequest_DocHeaderId').val()
+                 }
+             }
+
+             // بتجهز البيانات الخاصة بالهيدر بتاع فاتورة المورد  قبل ما يتحفظ فى الداتا بيز
+            function buildInvoiceHeader() {
+                InvoiceHeader = {
+                    DocDate: moment($("#PurchaseOrderHeaderRequest_DocDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"),
+                    SupplierId: $('#supplierId').val(),
+                    TotalValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('TotalValue'),
+                    VatValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('VatValue'),
+                    BranchId: $('#BranchId').val(),
+                    RemarksArab: $('#PurchaseOrderHeaderRequest_RemarksArab').val(),
+                    ActionType: $('#PurchaseOrderHeaderRequest_ActionType').val(),
+                    UserDesc: $('#PurchaseOrderHeaderRequest_UserDesc').val(),
+                    Hide: $('#PurchaseOrderHeaderRequest_Hide').val(),
+                    NetValue: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('NetValue'),
+                    TotalAddedDiscount: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('AddedDiscountValue'),
+                    TotalDiscount: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('MainDiscountValue'),
+                    TotalPrice: $('#grid4').dxDataGrid('instance').getTotalSummaryValue('TotalPrice')
+                }
+            }
+
+
+
+             $(".datepicker").datepicker({
+                dateFormat: "dd/mm/yy",
+                showButtonPanel: true,
+                changeMonth: true,
+                changeYear: true,
+                showOtherMonths: true,
+                selectOtherMonths: true
+                //,yearRange: "1930:2020"
+            });
+
+
+            $('div')
+                .each(function(){ // loop through all matched elements
+                    $(this).removeAttr("tabindex");
+                });
+            // عند الضغط على زر الحفظ يوجد بعض التأكيدات على ان البيانات سليمة قبل حفظها
+            $("#SubmitOrder").click(function (e) {
+                debugger;
+                e.preventDefault();
+                var elements = document.getElementsByClassName("ItemIds");
+                var supplierId = $('#supplierId').val();
+                var BranchId = $("#BranchId").val();
+
+                if (BranchId == 0 || BranchId == null) {
+                    $.alert({
+                        title: "عفوا",
+                        content: "من فضلك اختار الفرع"
+                    });
+                    return false;
+                }
+
+                if (supplierId == null || supplierId == 0) {
+                    $.alert({
+                        title: "عفوا",
+                        content:"برجاء إدخال كود المورد"
+                    });
+                }
+                else if ($('#grid4').dxDataGrid('instance').getDataSource().items().length == 0) {
+
+                    $.alert({
+                        title: "عفوا",
+                        content:"برجاء إضافة أصناف أولا"
+                    });
+
+                }
+                else {
+                    debugger;
+                    buildPurchaseOrderHeader();
+                    buildStockInHeader();
+                    buildInvoiceHeader();
+
+
+                    var item = {};
+                    var ser = 0;
+                    var griItems = $('#grid4').dxDataGrid('instance').getDataSource().items();
+                    $.each(griItems, function (key, value) {
+                        debugger;
+                        ser = ser + 1;
+                        item.Serial = ser;
+                        $.each(value, function (key, value) {
+                            if (key == 'ItemName' || key == 'PackageName' || key== 'Serial')
+                            { return; }
+                            else if (key == 'TotalValue')
+                                item.TotalValue = value;
+                            else if (key == 'ValueAfterTaxes')
+                                item.NetAfterTax = value;
+                            else
+                                Object.defineProperty(item, ""+key+"", { value: value ,writable : true,enumerable : true,configurable : true});
+                        });
+                        detail.push(item);
+                        item = {};
+                        debugger;
+                    });
+                    FillStockInDetails();
+                    FillInvoicesDetails();
+                    $.ajax({
+                        url: "/DirectInvoicesAndStockIns/Save",
+                        type: 'POST',
+                        data: { PurchaseOrderHeaderRequest: PoHeader, PurchaseOrderDetailRequests: detail, StockInDetailsRequestVm: stockIndetailsArr, stockInRequestVm: StockInHeader, invoiceVm: InvoiceHeader, PoInvoices: InvoicesDetailsArr },
+                        success: function (result) {
+                            debugger;
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            clearTempData();
+                            dataTable.refresh();
+                            $.notify(result.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        },
+                        error: function (result) {
+
+                            $.notify(result.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "error"
+                                });
+                        }
+                    });
+                }
+            });
+
+            // بتجهز الداتا الخاصة بتفاصيل اذن الأستلام
+            function FillStockInDetails() {
+                var serial = 1;
+                for (var i = 0; i < detail.length; i++) {
+
+                    var Object = {
+                        Serial: serial,
+                        ItemId: detail[i].ItemId,
+                        ItemName: detail[i].ItemName,
+                        PackageName: detail[i].PackageName,
+                        ItemPackageId: detail[i].PackageId,
+                        ConsumerPrice: detail[i].Price,
+                        QuantityReceived: detail[i].Quantity,
+                        TotalValue: detail[i].TotalValue,
+                        BonusReceived: detail[i].BonusQuantity,
+                        BonusQuantity: detail[i].BonusQuantity,
+                        DiscountPercent: detail[i].MainDiscountPercent,
+                        DiscountValue: detail[i].MainDiscountValue,
+                        AddedDiscountPercent: detail[i].AddedDiscountPercent,
+                        AddedDiscountValue: detail[i].AddedDiscountValue,
+                        VatValue: detail[i].VatValue,
+                        NetValue: detail[i].NetValue,
+                        TotalQuantities: detail[i].TotalQuantities,
+                        TotalPrice: detail[i].TotalPrice,
+                        NoVat: detail[i].NoVat,
+                        BatchNumber: detail[i].BatchNumber,
+                        ExpireDate: detail[i].ExpireDate,
+                        PurchaseOrderQuantity: detail[i].Quantity
+                    }
+                    stockIndetailsArr.push(Object);
+                    serial++;
+                }
+
+
+            }
+
+            // بتجهز الداتا الخاصة بتفاصيل الفاتورة
+            function FillInvoicesDetails() {
+                var serial = 1;
+                for (var i = 0; i < detail.length; i++) {
+                    var Object = {
+                        Serial: serial,
+                        ItemId: detail[i].ItemId,
+                        ItemName: detail[i].ItemName,
+                        PackageName: detail[i].PackageName,
+                        PackageId: detail[i].PackageId,
+                        ConsumerPrice: detail[i].Price,
+                        Quantity: detail[i].Quantity,
+                        TotalValue: detail[i].TotalValue,
+                        BonusReceived: detail[i].BonusQuantity,
+                        DiscountPercent: detail[i].MainDiscountPercent,
+                        DiscountValue: detail[i].MainDiscountValue,
+                        AddedDiscountPercent: detail[i].AddedDiscountPercent,
+                        AddedDiscountValue: detail[i].AddedDiscountValue,
+                        VatValue: detail[i].VatValue,
+                        NetValue: detail[i].NetValue,
+                        TotalQuantities: detail[i].TotalQuantities,
+                        TotalPrice: detail[i].TotalPrice,
+                        NoVat: detail[i].NoVat,
+                        BatchNumber: detail[i].BatchNumber,
+                        BonusQuantity : detail[i].BonusQuantity
+                    }
+
+                    InvoicesDetailsArr.push(Object);
+                    serial++;
+                }
+
+
+            }
+
+                 $("#file-uploader").dxFileUploader({
+               accept: "image/*",
+               uploadMode: "useForm",
+               multiple: true,
+               visible: true,
+               readyToUploadMessage: "جاهزة للرفع",
+               rtlEnabled: true,
+               selectButtonText: "اختر الصور",
+               showFileList: true,
+               uploadButtonText: "رفع",
+               uploadedMessage: "تم الرفع",
+               uploadFailedMessage: "خطأ أثناء الرفع",
+               uploadMethod: "POST",
+               labelText: "أو قم بسحبها هنا",
+               name: "files",
+               maxFileSize: 1000000, // 1MB
+               uploadUrl: '@Url.Action("UploadPhotos", "DirectInvoicesAndStockIns")',
+               formData: { docId: function() { return $('#PurchaseOrderHeaderRequest_DocHeaderId').val(); } },
+               onUploaded: function(e) {
+                   var response = JSON.parse(e.request.response);
+                   if (response.success) {
+                       $('#PurchaseOrderHeaderRequest_DocHeaderId').val(response.docHeaderId);
+                       $.notify(response.message, {
+                           globalPosition: "top center",
+                           className: "success"
+                       });
+                   } else {
+                       $.notify(response.message, {
+                           globalPosition: "top center",
+                           className: "error"
+                       });
+                   }
+               }
+           });
+            // بتبعت تفاصيل الأمر المباشر  للتيمب لكى يتم حفظها
+            function sendTempData(detail, isUpdate, tempOrderId) {
+                debugger;
+                buildPurchaseOrderHeader();
+                    $.ajax({
+                        url: "/DirectInvoicesAndStockIns/SendTemp",
+                        type: 'POST',
+                        data: { Header: JSON.stringify(PoHeader), Detail: JSON.stringify(detail), TempOrder: tempOrderId, IsUpdate: isUpdate },
+                        success: function (result) {
+
+                        },
+                        error: function(result) {
+                        }
+                    });
+            }
+
+
+            // بتحذف ريكورد محدد من التيمب الخاص بالأوامر المباشرة
+            function removeTemp(tempOrder) {
+                $.ajax({
+                    url: "/DirectInvoicesAndStockIns/RemoveTemp",
+                    type : 'POST',
+                    data: {tempOrder: tempOrder},
+                    success: function (result) {
+
+                    },
+                    error: function(result) {
+                    }
+                });
+            }
+
+            // بتحذف التيمب بالكامل الخاص بالأوامر المباشرة
+            function clearTempData() {
+                $.ajax({
+                    url: "/DirectInvoicesAndStockIns/ClearTempData",
+                    type : 'POST',
+                    data: {},
+                    success: function (result) {
+
+                    },
+                    error: function(result) {
+                    }
+                });
+            }
+        });
+
+
+</script>
+

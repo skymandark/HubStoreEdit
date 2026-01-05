@@ -1,0 +1,355 @@
+﻿@model CoreOne.HubStore.ViewModels.ItemPackageVm;
+@using Service.Extensions;
+
+@{
+    Layout = null;
+}
+
+<div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+
+    <div class="row" style="margin: 7px;">
+
+        <div class="col">
+            <input hidden asp-for="ItemId" />
+            <label class="">الصنف</label>
+            <input class="form-control" asp-for="ItemName" autocomplete="off" readonly>
+            <span class="text-danger" asp-validation-for="ItemName" style="display: flex;"></span>
+        </div>
+
+        <div class="col">
+            <label>النوع</label>
+            <select class="form-control" asp-for="PackageId" asp-items="Model.PackagesList.ToSelectListItemName(Model.PackageId)">
+                <option value="-1">اختر النوع</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div class="row" style="margin: 7px;">
+        <div class="col">
+            <label class="">المستوي</label>
+            <input class="form-control" type="number" min="1" asp-for="LevelId" autocomplete="off">
+            <span class="text-danger" asp-validation-for="LevelId" style="display: flex;"></span>
+        </div>
+
+        <div class="col">
+            <label class="">الكميه</label>
+            <input class="form-control" type="number" min="1" asp-for="PackageCount" autocomplete="off">
+            <span class="text-danger" asp-validation-for="PackageCount" style="display: flex;"></span>
+        </div>
+
+        <div class="col">
+            <label class="">الاستخدام</label>
+            <select class="form-control" asp-for="PackageTransactionTypeId" asp-items="Model.PackageTransactionTypesList.ToSelectListItemName(Model.PackageTransactionTypeId)">
+                <option value="-1">اختر الاستخدام</option>
+            </select>
+            <span class="text-danger" asp-validation-for="LevelId" style="display: flex;"></span>
+        </div>
+
+        <div class="col">
+            <label class="">الافتراضي</label>
+            <select class="form-control" id="IsDefault">
+                <option value="لا" selected>لا</option>
+                <option value="نعم" >نعم</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="row" style="margin: 7px;">
+        <div class="col-11"></div>
+        <div class="col-1">
+            <button class="btn btn-primary" style="margin-right: 10px;" id="AddRow"> اضافة</button>
+        </div>
+    </div>
+
+
+    <h5 class="alert alert-info" style="min-width: 95%; margin-top: 20px; padding: 10px; margin-bottom: 15px"><i class="fa fa-user-friends" style="margin-left:10px"></i>الوحدات</h5>
+    <div class="row">
+        <div class="col-lg-12 ">
+            <div class="col-lg-12">
+                <table class="table table-bordered table-striped" id="ReferencesTable">
+                    <thead>
+                        <tr>
+                            <th>
+                                النوع
+                            </th>
+                            <th>
+                                الكميه
+                            </th>
+
+                            <th>
+                                المستوي
+                            </th>
+                            <th>
+                                الاستخدام
+                            </th>
+                            <th>
+                                افتراضي
+                            </th>
+                            <th style="width:15%">
+
+                            </th>
+                        </tr>
+
+                    </thead>
+                    <tbody id="Refs">
+                        @if (Model != null)
+                        {
+                            if (Model.ItemPackageVmList != null)
+                            {
+                                for (int i = 0; i < Model.ItemPackageVmList.Count(); i++)
+                                {
+                        <tr class="detailRow">
+
+                            <td>
+                                <input hidden class="BaseId" asp-for="ItemPackageVmList[i].BaseId" />
+                                <input hidden class="PackageId" asp-for="ItemPackageVmList[i].PackageId" />
+                                <label class="PackageName">@Model.ItemPackageVmList[i].PackageName</label>
+                            </td>
+                            <td>
+                                <label class="PackageCount">@Model.ItemPackageVmList[i].PackageCount</label>
+                            </td>
+
+                            <td>
+                                <label class="LevelId">@Model.ItemPackageVmList[i].LevelId</label>
+                            </td>
+
+                            <td>
+                                <input hidden class="PackageTransactionTypeId" asp-for="ItemPackageVmList[i].PackageTransactionTypeId" />
+                                <label class="PackageTransactionTypeName">@Model.ItemPackageVmList[i].PackageTransactionTypeName</label>
+                            </td>
+                            <td>
+                                <label class="IsDefault">@{var def = Model.ItemPackageVmList[i].IsDefault == true ? "نعم" : "لا"; } @def</label>
+                            </td>
+                            <td>
+                                <button class="EditRow btn btn-success">تعديل</button>
+                            </td>
+                        </tr>
+                                }
+                            }
+                        }
+
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="tab-content" style="float:right">
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" id="SubmitForm" value="حفظ" />
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+    </div>
+    </div>
+<script>
+        $(function () {
+
+            $("#AddRow").on("click", (e) => {
+                debugger;
+                e.preventDefault();
+
+
+
+                let PackageName = $("#PackageId option:selected").text();
+                let PackageId = $("#PackageId").val();
+                let PackageCount = $("#PackageCount").val();
+                let LevelId = $("#LevelId").val();
+                let PackageTransactionTypeId = $("#PackageTransactionTypeId").val();
+                let PackageTransactionTypeName = $("#PackageTransactionTypeId option:selected").text();
+                let IsDefault = $("#IsDefault").val();
+
+                if (IsDefault == "نعم") {
+                    let haveIsDefault = false;
+                    for (var i = 0; i < $(".detailRow").length; i++) {
+                        let x = $($($(".detailRow")[i]).find(".IsDefault"))[0].innerText;
+                        if (x == "نعم") {
+                            haveIsDefault = true;
+                        }
+                    }
+
+                    if (haveIsDefault == true) {
+                        $.alert({
+                            title: 'عفواً',
+                            content: 'لا يمكن ادخال اكتر من وحده افتراضيه'
+                        });
+                        return false;
+                    }
+                }
+
+                if (PackageId == -1 || PackageTransactionTypeId == -1  ) {
+                    $.alert({
+                        title: 'عفواً',
+                        content: 'يجب ادخال النوع والاستخدام'
+                    });
+                    return false;
+                }
+
+                if (PackageCount < 1) {
+                    $.alert({
+                        title: 'عفواً',
+                        content: 'لا يمكن ادخال كميه اقل من الواحد'
+                    });
+                    return false;
+                }
+
+                if (LevelId < 1) {
+                    $.alert({
+                        title: 'عفواً',
+                        content: 'لا يمكن ادخال مستوي اقل من الواحد'
+                    });
+                    return false;
+                }
+
+                let row = `<tr class="detailRow">
+                             <td>
+                                <input type="text" class="BaseId" value="0" hidden />
+                                <input type="text" class="PackageId" value="${PackageId}" hidden />
+                                <label class="name">${PackageName}</label>
+                            </td>
+                            <td>
+                                <label class="PackageCount">${PackageCount}</label>
+                            </td>
+
+
+                            <td>
+                                <label class="LevelId">${LevelId}</label>
+                            </td>
+
+                            <td>
+                                <input hidden class="PackageTransactionTypeId" value="${PackageTransactionTypeId}" />
+                                <label class="PackageTransactionTypeName">${PackageTransactionTypeName}</label>
+                            </td>
+
+                            <td>
+                                <label class="IsDefault">${IsDefault}</label>
+                            </td>
+
+                            <td>
+                                <button class="EditRow btn btn-success">تعديل</button>|
+                                <button class="RemoveRow btn btn-danger">الغاء</button>
+                            </td>
+                          </tr>`;
+                debugger;
+                if ($(".detailRow").length > 0) {
+
+                    let exist = false;
+
+                    for (var i = 0; i < $(".detailRow").length; i++) {
+
+                        if ($($($(".detailRow")[i]).find(".PackageId")).val() == PackageId && $($($(".detailRow")[i]).find(".PackageTransactionTypeId")).val() == PackageTransactionTypeId) {
+
+                            $($($(".detailRow")[i]).find(".PackageCount"))[0].innerText = $("#PackageCount").val();
+                            $($($(".detailRow")[i]).find(".LevelId"))[0].innerText = $("#LevelId").val();
+                            $($($(".detailRow")[i]).find(".IsDefault"))[0].innerText = $("#IsDefault").val();
+
+                            exist = true;
+                        }
+                    }
+
+                    if (exist == false) {
+                        $("#ReferencesTable").append(row);
+                    }
+                } else {
+
+                    $("#ReferencesTable").append(row);
+                }
+
+                RemoveRow();
+                EditRow();
+            });
+
+            function RemoveRow() {
+                $(".RemoveRow").on("click", (e) => {
+
+                    e.preventDefault();
+                    let target = $($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement);
+
+                    target.fadeOut(300, function () { target.remove(); })
+                    //$($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement).remove();
+                });
+            };
+            RemoveRow();
+
+            function EditRow() {
+                $(".EditRow").on("click", (e) => {
+                    e.preventDefault();
+
+                    let PackageIdForEdit = $($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement).find(".PackageId")[0].value;
+                    let PackageTransactionTypeIdForEdit = $($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement).find(".PackageTransactionTypeId")[0].value;
+                    let LevelIdForEdit = $($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement).find(".LevelId")[0].innerText;
+                    let PackageCountForEdit = $($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement).find(".PackageCount")[0].innerText;
+                    let IsDefault = $($($($(e.currentTarget)[0].offsetParent)[0])[0].parentElement).find(".IsDefault")[0].innerText;
+                    debugger;
+
+                    $("#PackageId").val(PackageIdForEdit)
+                    $("#PackageCount").val(PackageCountForEdit);
+                    $("#LevelId").val(LevelIdForEdit);
+                    $("#PackageTransactionTypeId").val(PackageTransactionTypeIdForEdit);
+                    $("#IsDefault").val(IsDefault);
+
+                });
+            };
+            EditRow();
+        });
+
+        $("#SubmitForm").on("click", (e) => {
+        e.preventDefault();
+
+            let list = [];
+
+        for (var i = 0; i < $(".detailRow").length; i++) {
+            list[i] = {
+                BaseId: $($($(".detailRow")[i]).find(".BaseId"))[0].value,
+                PackageId: $($($(".detailRow")[i]).find(".PackageId"))[0].value,
+                PackageTransactionTypeId: $($($(".detailRow")[i]).find(".PackageTransactionTypeId"))[0].value,
+                ItemId: $("#ItemId").val(),
+                PackageCount: $($($(".detailRow")[i]).find(".PackageCount"))[0].innerText,
+                LevelId: $($($(".detailRow")[i]).find(".LevelId"))[0].innerText,
+                IsDefault: $($($(".detailRow")[i]).find(".IsDefault"))[0].innerText == "نعم" ? true : false
+            }
+        }
+        debugger;
+
+        let model = {
+            ItemId: $("#ItemId").val(),
+            ItemPackageVmList: list
+        };
+
+        $.ajax({
+                type: "POST",
+                url: '@Url.Action("RelateItemBackage", "Items")/',
+                data:model ,
+                success: function (data) {
+                    debugger;
+                    if (data.success) {
+                        debugger;
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        $('body').removeClass('modal-open');
+                        $("#grid").dxDataGrid("instance").refresh();
+                        $.notify(data.message,
+                            {
+                                globalPosition: "top center",
+                                className: "success"
+                            });
+                    }
+
+                    else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                },
+                error: function (data) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'عفواً',
+                        text: data.message
+                    });
+                }
+         });
+
+    });
+</script>

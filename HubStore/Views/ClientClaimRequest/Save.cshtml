@@ -1,0 +1,1046 @@
+﻿@model CoreOne.HubStore.ViewModels.ClientClaimVm ;
+@{
+    ViewData["Title"] = "مطالبة المورد";
+}
+
+@{
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .table1 th, .table1 tr, .table1 td {
+        border: 2px solid #464646;
+        border-collapse: collapse;
+    }
+
+    table td input[type="text"] {
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+
+    table td input[readOnly] {
+        background-color: #ffffff !important;
+    }
+</style>
+
+<style type="text/css" media="print">
+    #submit {
+        display: none
+    }
+
+    .NonPrintable {
+        display: none;
+    }
+
+    a:link:after, a:visited:after {
+        content: normal !important;
+    }
+
+    #print {
+        display: none
+    }
+
+
+    #nonprint {
+        display: none;
+    }
+</style>
+
+
+
+<form id="submitMyForm" method="post" asp-controller="ClientClaimRequest" asp-action="Save" onsubmit="return SubmitClaimForm(this)">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+        <input asp-for="RequestId" hidden />
+
+        <div class="" style="margin-top: 8px;">
+
+            <div class="border border-info border-3">
+                <div class="row" style="margin: 5px;">
+                    <div class="col-2">
+                        <label>تاريخ المستند</label>
+                        <input asp-for="DocDate" type="text" class=" form-control datepicker" autocomplete="off" />
+                        <span class="text-danger" asp-validation-for="DocDate"></span>
+                    </div>
+
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-2">
+                            <label>كود العميل</label>
+                            <input asp-for="ClientId" type="text" class="form-control" autocomplete="off" />
+                            <span class="text-danger" asp-validation-for="ClientId"></span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-2">
+                            <label>كود العميل</label>
+                            <input readonly="readonly" asp-for="ClientId" type="text" class="form-control" autocomplete="off" />
+                            <span class="text-danger" asp-validation-for="ClientId"></span>
+                        </div>
+                    }
+
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-2">
+                            <label>العميل</label>
+                            <input asp-for="ClientName" type="text" class="form-control" autocomplete="off" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-2">
+                            <label>العميل</label>
+                            <input readonly="readonly" asp-for="ClientName" type="text" class="form-control" autocomplete="off" />
+                        </div>
+                    }
+
+
+
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-2">
+                            <label>تاريخ الادخال : </label>
+                            <input type="text" class="form-control" readonly="readonly" value="@DateTime.Now" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-2">
+                            <label>تاريخ الادخال : </label>
+                            <input type="text" class="form-control" readonly="readonly" asp-for="EntryDate" />
+                        </div>
+                    }
+
+                </div>
+                <div class="row" style="margin: 5px;">
+                    <div class="col-10 HideMeInApproval">
+                        <label>أمر توريد</label>
+                        @*<select class="form-control" asp-for="SellOrderId"><option selected disabled value="">--برجاء اختيار العميل أولاً--</option></select>*@
+                        <div id="gridSoDropDown"></div>
+                    </div>
+
+                </div>
+
+                    <div class="row" style="margin: 5px;">
+                        <div class="col-2">
+                            <label>نقدى</label>
+                            <input type="number" class="form-control" asp-for="CashValue" step="any"/>
+                        </div>
+                        <div class="col-2">
+                            <label>شيك</label>
+                            <input type="number" class="form-control" asp-for="ChequeValue" step="any"/>
+                        </div>
+
+                        <div class="col-8">
+                            <label>ملاحظات</label>
+                            <input type="text" class="form-control" asp-for="Remarks" />
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        <div id="TableContainer" class=" k-rtl">
+            <div id="grid2"></div>
+        </div>
+
+        <div class="float-right" id="printDiv" style="padding: 5px; display: none;">
+            <a id="btnPrint" class="btn btn-sm btn-info"><i class="fa fa-print"></i></a>
+        </div>
+
+        <div id="showMyTable" style="display: none;">
+            <table class="table1 table table-bordered" id="MainTable" style="width: 100%;">
+                <table class="table1 table table-bordered" id="invoiceTable" style="width: 100%;">
+                    <th colspan="5">فواتير</th>
+                    <tr>
+                        <td style="display:none">م امر التوريد</td>
+                        <td>أمر التوريد</td>
+                        <td style="display:none">م رقم الفاتورة</td>
+                        <td>رقم الفاتورة</td>
+                        <td>الرقم المرجعي</td>
+                        <td>عدد الأصناف</td>
+                        <td>القيمة</td>
+                    </tr>
+                    <tbody id="MyReturnDetail">
+                        @if (Model != null)
+                        {
+                            if (Model.InvoiceClientClaimVm != null)
+                            {
+                                for (int i = 0; i < Model.InvoiceClientClaimVm.Count(); i++)
+                                {
+                                    <tr>
+                                        <td style="display:none">
+                                            @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].SellOrderId, Model.InvoiceClientClaimVm[i].SellOrderId.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                        </td>
+
+                                        <td>
+                                            @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].SellOrderReceiptId, Model.InvoiceClientClaimVm[i].SellOrderReceiptId.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                        </td>
+                                        <td style="display:none">
+                                            @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].InvoiceId, Model.InvoiceClientClaimVm[i].InvoiceId.ToString(), new { @class = "form-control invoiceIdToCollect", @readonly = "readonly" })
+                                        </td>
+
+                                        <td>
+                                            @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].ReceiptDocId, Model.InvoiceClientClaimVm[i].ReceiptDocId.ToString(), new { @class = "form-control invoiceIdToCollect", @readonly = "readonly" })
+                                        </td>
+                                        @if (Model.InvoiceClientClaimVm[i].Reference == null)
+                                        {
+                                            <td>
+                                                <input type="text" readonly="readonly" class="form-control" autocomplete="off" asp-for="InvoiceClientClaimVm[i].Reference" />
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td>
+                                                @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].Reference, Model.InvoiceClientClaimVm[i].Reference.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                            </td>
+                                        }
+
+                                        <td>
+                                            @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].ItemCount, Model.InvoiceClientClaimVm[i].ItemCount.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                        </td>
+                                        <td>
+                                            @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].TotalValue, Model.InvoiceClientClaimVm[i].TotalValue.ToString(), new { @class = "form-control invoicePrice", @readonly = "readonly" })
+                                        </td>
+                                        <td class="NonPrintable"><button id="deleteMyNewOne1" href="#" class="btn btn-danger btn-sm NonPrintable"><i class='fas fa-times'></i></button></td>
+                                    </tr>
+                                }
+                            }
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4">
+                                <span style="display: inline-block;">إجمالي الفواتير</span>
+                            </td>
+                            <td dir="ltr">
+                                <input class="form-control" asp-for="InvoiceTotal" id="invoiceTotal" type="text" readonly="readonly" dir="rtl" />
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <table class="table1 table table-bordered" id="returnTable" style="width: 100%;">
+                    <th colspan="5">مرتجعات</th>
+                    <tr>
+                        <td style="display:none">م كود التوريد</td>
+                        <td>أمر التوريد</td>
+                        <td style="display:none">م رقم المرتجع</td>
+                        <td>رقم المرتجع</td>
+                        <td>الرقم المرجعي</td>
+                        <td>عدد الأصناف</td>
+                        <td>القيمة</td>
+                    </tr>
+
+                    <tbody id="MyReturnDetail">
+                        @if (Model != null)
+                        {
+                            if (Model.ReturnClientClaimVm != null)
+                            {
+                                for (int i = 0; i < Model.ReturnClientClaimVm.Count(); i++)
+                                {
+                                    <tr>
+                                        <td style="display:none">
+                                            @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].SellOrderId, Model.ReturnClientClaimVm[i].SellOrderId.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                        </td>
+
+                                        <td>
+                                            @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].SellOrderReceiptId, Model.ReturnClientClaimVm[i].SellOrderReceiptId.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                        </td>
+                                        <td style="display:none">
+                                            @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].ReturnId, Model.ReturnClientClaimVm[i].ReturnId.ToString(), new { @class = "form-control returnIdToCollect", @readonly = "readonly" })
+                                        </td>
+                                        <td>
+                                            @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].ReceiptDocId, Model.ReturnClientClaimVm[i].ReceiptDocId.ToString(), new { @class = "form-control returnIdToCollect", @readonly = "readonly" })
+                                        </td>
+                                        @if (Model.ReturnClientClaimVm[i].Reference == null)
+                                        {
+                                            <td>
+                                                <input type="text" readonly="readonly" class="form-control" autocomplete="off" asp-for="ReturnClientClaimVm[i].Reference" />
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            <td>
+                                                @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].Reference, Model.ReturnClientClaimVm[i].Reference.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                            </td>
+                                        }
+                                        <td>
+                                            @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].ItemCount, Model.ReturnClientClaimVm[i].ItemCount.ToString(), new { @class = "form-control mySerial", @readonly = "readonly" })
+                                        </td>
+                                        <td>
+                                            @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].TotalValue, Model.ReturnClientClaimVm[i].TotalValue.ToString(), new { @class = "form-control returnPrice", @readonly = "readonly" })
+                                        </td>
+                                        <td class="NonPrintable"><button id="deleteMyNewOne2" href="#" class="btn btn-danger btn-sm NonPrintable"><i class='fas fa-times'></i></button></td>
+                                    </tr>
+                                }
+                            }
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4">
+                                <span style="display: inline-block;">إجمالي المرتجعات</span>
+                            </td>
+                            <td dir="ltr">
+                                <input class="form-control" asp-for="ReturnTotal" id="returnTotal" type="text" readonly="readonly" dir="rtl" />
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <table class="table1 table table-bordered" id="otherTable" style="width: 100%;">
+                    <th colspan="4">أخري</th>
+                    @if (Model.ClientClaimContents != null)
+                    {
+                        @for (int i = 0; i < Model.ClientClaimContents.Count(); i++)
+                        {
+                            <tr>
+                                <td dir="ltr">
+                                    @Model.ClientClaimContents[i].NameArab
+
+                                    @Html.TextBoxFor(model => model.ClientClaimContents[i].NameArab, Model.ClientClaimContents[i].NameArab.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", style = "display: none;" })
+                                </td>
+                                <td id="myEditTd" class="myEditTd" oncopy="return false" oncut="return false" onpaste="return false" contenteditable='true'>
+
+                                    @Html.TextBoxFor(model => model.ClientClaimContents[i].DefaultValue, new { @class = "form-control contentTotal", @autocomplete = "off" })
+
+                                    @Html.TextBoxFor(model => model.ClientClaimContents[i].BaseId, new { @class = "form-control mySerial", @readonly = "readonly", style = "display: none;" })
+
+                                </td>
+                            </tr>
+                        }
+                    }
+                    <tfoot>
+                        <tr>
+                            <td>
+                                <span style="display: inline-block;">إجمالي الخصومات</span>
+                            </td>
+                            <td dir="ltr">
+                                <input class="form-control" asp-for="DeductionTotal" id="calcContentTotal" type="text" readonly="readonly" dir="rtl" />
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span style="display: inline-block;">الصافي بعد الخصومات</span>
+                            </td>
+                            <td dir="ltr">
+                                <input class="form-control" asp-for="TotalAfterDeduction" id="calcFinalValue" type="text" readonly="readonly" dir="rtl" />
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </table>
+        </div>
+
+        <div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px">
+            <input class="btn btn-success" id="SubmitClientClaim" style="margin-right: 10px;" type="submit" value="حفظ" />
+            <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" id="changeCancel" />
+        </div>
+    </div>
+</form>
+
+<script type="text/javascript">
+
+    $(document).ready(function () {
+
+        $("#btnPrint").on('click',
+            function () {
+                debugger;
+                createPDF();
+
+            });
+    });
+
+
+
+    function createPDF() {
+        var sTable = document.getElementById('showMyTable').innerHTML;
+        var style = "<style>";
+        style = style + "table {width: 100%;font: 15px Calibri; direction: rtl; }";
+        style = style + "table, th, td {border: solid 1px #DDD; border-collapse: collapse;";
+        style = style + "padding: 2px 3px;text-align: center;}";
+        style = style + ".NonPrintable { display: none; }";
+        style = style + ".form-control{ border:0;padding:0;overflow:visible;width:150px;text-align: center; }";
+        style = style + "</style>";
+
+        // CREATE A WINDOW OBJECT.
+        var win = window.open('', '', 'height=1200,width=1900');
+
+        win.document.write('<html><head>');
+        win.document.write('<title>ALNOUR®</title>');   // <title> FOR PDF HEADER.
+        win.document.write(style);          // ADD STYLE INSIDE THE HEAD TAG.
+        win.document.write('</head>');
+        win.document.write('<body>');
+        //win.document.write('<img src="/assets/img/PioneersSecurityLogo.jpg" alt="Logo" style="width:180px;height:48px;">');
+        win.document.write(sTable);         // THE TABLE CONTENTS INSIDE THE BODY TAG.
+        win.document.write('</body></html>');
+        win.document.close(); 	// CLOSE THE CURRENT WINDOW.
+
+        win.print();    // PRINT THE CONTENTS.
+    }
+</script>
+
+
+<script type="text/javascript">
+
+    var invoiceCount = @(Model != null ? Model.InvoiceClientClaimVm != null ? Model.InvoiceClientClaimVm.Count() : 0 : 0);
+    var returnCount = @(Model != null ? Model.ReturnClientClaimVm != null ? Model.ReturnClientClaimVm.Count() : 0 : 0);
+
+    var myClientId;
+    var mySellOrderId;
+    var dataTable;
+    var currentRowIndex = 0;
+    var arr = [];
+    var invoiceArray = [];
+    var returnArray = [];
+    var myInvoiceTotal;
+    var myReturnTotal;
+    var afterDeduction;
+
+    findTotalInvoice();
+    findTotalReturn();
+    findContentReturn();
+    findFinalValue();
+
+    $("#gridSoDropDown").dxDropDownBox();
+
+       function loadSoHeaders(clientId) {
+            $("#gridSoDropDown").dxDropDownBox({
+                valueExpr: "BaseId",
+                deferRendering: false,
+                placeholder: "أختر أمر التوريد ......",
+                displayExpr: function(item) {
+                    return item && item.BaseId + " <" + item.TotalValue + ">";
+                },
+                showClearButton: true,
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: "@Url.Action("ReadCo", "ClientClaimRequest")",
+                    loadParams: { ClientId: clientId },
+                    onBeforeSend: function(operation, ajaxSettings) {
+
+                    }
+                }),
+                contentTemplate: function(e) {
+                    var value = e.component.option("value"),
+                        $dataGrid = $("<div>").dxDataGrid({
+                            dataSource: e.component.option("dataSource"),
+                            onToolbarPreparing: function(e) {
+                                e.toolbarOptions.visible = false;
+                            },
+                            allowColumnResizing: true,
+                            showBorders: true,
+                            showRowLines: true,
+                            showColumnLines: true,
+                            rowAlternationEnabled: true,
+                            selection: {
+                                mode: "single"
+                            },
+                            filterRow: { visible: true },
+                            headerFilter: { visible: true },
+                            remoteOperations: { sorting: true, paging: true, filtering: true },
+                            columnSelector: true,
+                            scrolling: {
+                                mode: 'infinite',
+                                preloadEnabled: false
+                            },
+                            height: 400,
+                            paging: { pageSize: 30 },
+                            columnAutoWidth: true,
+                            pager: { showInfo: true, visible: true },
+                            //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                            filterPanel: {
+                                visible: true
+                            },
+                            onSelectionChanged: function(selectedItems) {
+                                debugger;
+                                var keys = selectedItems.selectedRowKeys,
+                                    hasSelection = keys.length;
+
+                                e.component.option("value", hasSelection ? keys[0].ReceiptId : null);
+                                if (hasSelection) {
+                                    e.component.close();
+
+                                    mySellOrderId = keys[0].BaseId;
+                                    loadPOs(mySellOrderId, $("#ClientId").val());
+
+                                    $("#grid2").dxDataGrid("instance").refresh();
+                                }
+
+                            },
+
+                            onCellClick: function(e) {
+                            },
+                            filterSyncEnabled: false,
+                            columns: [
+
+                                { dataField: "ReceiptId", caption: "كود" },
+                                { dataField: "BaseId", caption: "م", visible: false },
+                                //{ dataField: "ClientId", caption: "كود العميل " },
+                                //{ dataField: "ClientName", caption: "العميل" },
+                                //{ dataField: "BranchName", caption: "المخزن" },
+                                { dataField: "TotalValue", caption: "القيمة" },
+                                {
+                                    dataField: "DocDate",
+                                    caption: "تاريخ المستند",
+                                    dataType: 'date',
+                                    format: "shortDate"
+                                },
+                                { dataField: "RemarksArab", caption: "ملاحظات" },
+                                //{
+                                //    dataField: "DeliveryDate",
+                                //    caption: "تاريخ التوصيل",
+                                //    dataType: 'date',
+                                //    format: "shortDate"
+                                //},
+                                //{ dataField: "BranchId", caption: "كود المخزن", visible: false },
+                                //{ dataField: "BranchStockId", caption: "كود المخزن", visible: false }
+                            ]
+                        });
+
+                    dataGrid = $dataGrid.dxDataGrid("instance");
+                    return $dataGrid;
+                }
+            });
+            loadPOs(0,0);
+        }
+
+
+    $("#SellOrderId").bind("change ",
+        function(e) {
+            debugger;
+            mySellOrderId = $("#SellOrderId").val();
+            loadPOs(mySellOrderId,myClientId);
+            $("#showMyTable").css("display", "block");
+            $("#printDiv").css("display", "block");
+        });
+
+    $("#ClientId").bind("change ",
+        function(e) {
+            debugger;
+            loadSoHeaders($("#ClientId").val());
+            loadPOs(mySellOrderId, myClientId);
+            $("#showMyTable").css("display", "block");
+            $("#printDiv").css("display", "block");
+            $("#ClientId").prop("readonly", true);
+            $("#ClientName").prop("readonly", true);
+        });
+
+    $("#ClientName").bind("change ",
+        function(e) {
+            debugger;
+            loadSoHeaders($("#ClientId").val());
+            loadPOs(mySellOrderId, myClientId);
+            $("#showMyTable").css("display", "block");
+            $("#printDiv").css("display", "block");
+            $("#ClientId").prop("readonly", true);
+            $("#ClientName").prop("readonly", true);
+        });
+
+    DevExpress.config({
+        rtlEnabled: true
+    });
+
+    function loadPOs(mySellOrderId,myClientId) {
+        dataTable = $("#grid2").dxDataGrid({
+            dataSource: DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadReturnInvoiceClaim", "ClientClaimRequest")',
+                loadParams: { sellOrderId : mySellOrderId , clientId : myClientId},
+                onBeforeSend: function (operation, ajaxSettings) {
+                    mySellOrderId = $("#SellOrderId").val();
+                    myClientId = $("#ClientId").val();
+                    // operation - any of "load", "update", "insert", "delete"
+                    // ajaxSettings - http://api.jquery.com/jquery.ajax/
+
+                }
+            }),
+            selection: {
+                mode: "single"
+            },
+            keyExpr: "BaseId",
+            "export": {
+                @*enabled: JSON.parse(('@Model.UserCanDoDto.ExportExcel').toLowerCase()),*@
+                fileName: "ClientClaim"
+                // allowExportSelectedData: true
+            },
+            showBorders: true,
+            showRowLines: true,
+            showColumnLines: true,
+            rowAlternationEnabled: true,
+            //focusedRowEnabled: true,
+            filterRow: { visible: true },
+            headerFilter: { visible: true },
+            remoteOperations: { sorting: true, paging: true, filtering: true },
+            columnSelector: true,
+            allowColumnResizing: true,
+            columnResizingMode: "nextColumn",
+            columnMinWidth: 50,
+            columnAutoWidth: true,
+            scrolling: {
+                mode: 'infinite',
+                preloadEnabled: false
+            },
+            height: 400,
+            paging: { pageSize: 20 },
+            pager: { showInfo: true, visible: true },
+            filterPanel: {
+                visible: true
+            },
+            onRowUpdated: function(e) {
+                debugger;
+            },
+            onEditingStart: function(e) {
+                debugger;
+            },
+            onEditingEnd: function(e) {
+                debugger;
+            },
+            onRowUpdating: function(e) {
+                debugger;
+            },onFocusedCellChanged: function(e) {
+                rowData = e.row.data;
+                currentRowIndex = e.row.rowIndex;
+                debugger;
+            },
+            //filterSyncEnabled: false,
+            //groupPanel: {
+            //    visible: true,
+            //    allowColumnDragging: true
+            //},
+            columnChooser: { enabled: true },
+            filterBuilder: {
+                customOperations: [
+                    {
+                        name: "anyof",
+                        caption: "ddddddd"
+                    }
+                ]
+            },
+            columns: [
+                { dataField: "SellOrderReceiptId", caption: "أمر توريد"},
+                { dataField: "SellOrderId", caption: "م أمر توريد", visible: false},
+                { dataField: "Reference", caption: "مرجع" },
+                { dataField: "DocId", caption: "م كود المستند", visible: false },
+                { dataField: "DocReceiptId", caption: "كود المستند"},
+                { dataField: "DocName", caption: "نوعه", cssClass: "alignLeft" },
+                { dataField: "DocType", caption: "كود نوعه", cssClass: "alignLeft" ,visible: false},
+                { dataField: "ItemCount", caption: "عدد الأصناف" },
+                { dataField: "TotalValue", caption: "القيمة" },
+                { dataField: "Remarks", caption: "ملاحظات" },
+                {
+                    type: "buttons",
+                    buttons: [
+                        {
+                            icon:"fas fa-arrow-down",
+                            hint: "اضافة",
+                            onClick: function (e) {
+                                addRow(e.row.rowIndex);
+                            }
+                        }
+                    ]
+                }
+            ]
+        }).dxDataGrid("instance");
+    }
+
+    if(@Model.RequestId !== 0)
+    {
+        $("#showMyTable").css("display", "block");
+        $("#printDiv").css("display", "block");
+        loadSoHeaders($("#ClientId").val());
+        loadPOs(0, $("#ClientId").val());
+        debugger;
+        //var tds = document.querySelectorAll('#invoiceTable tbody td'), i;
+        var invoiceIds = $('.invoiceIdToCollect');
+        for (i = 0; i < invoiceIds.length; ++i) {
+            var myIdToAdd = parseInt(invoiceIds[i].value);
+            invoiceArray.push(myIdToAdd);
+        }
+
+        var returnIds = $('.returnIdToCollect');
+        for (i = 0; i < returnIds.length; ++i) {
+            var myIdToAdd2 = parseInt(returnIds[i].value);
+            returnArray.push(myIdToAdd2);
+        }
+
+        //FillPurchaseOrderDropDown($("#ClientId").val());
+    }
+    function addRow(rowIndex) {
+        debugger;
+        var dataGrid = $('#grid2').dxDataGrid('instance');
+        var docType = dataGrid.cellValue(currentRowIndex, 'DocType');
+
+        if (docType == 8) //فاتورة
+        {
+            var invoiceId = dataGrid.cellValue(currentRowIndex, 'DocId');
+            var reference1 = dataGrid.cellValue(currentRowIndex, 'Reference') || '';
+            var itemCount1 = dataGrid.cellValue(currentRowIndex, 'ItemCount');
+            var value1 = dataGrid.cellValue(currentRowIndex, 'TotalValue');
+            var docType1 = dataGrid.cellValue(currentRowIndex, 'DocType');
+            var sellOrderId1 = dataGrid.cellValue(currentRowIndex, 'SellOrderId');
+            var SellOrderReceiptId = dataGrid.cellValue(currentRowIndex, 'SellOrderReceiptId');
+            var DocReceiptId = dataGrid.cellValue(currentRowIndex, 'DocReceiptId');
+
+
+            var myNewInvoice = '<tr class="invoiceClass" id="invoiceTable' + invoiceCount + '">       <td style="display:none"><input type="text" readonly class="form-control" value="' + sellOrderId1 + '" name="InvoiceClientClaimVm[' + invoiceCount + '].SellOrderId"/></td><td> <input type="text" readonly class="form-control" value="' + SellOrderReceiptId + '" name="InvoiceClientClaimVm[' + invoiceCount + '].SellOrderReceiptId" /></td><td style="display:none"> <input type="text" readonly class="form-control invoiceIdToCollect" value="' + invoiceId + '" name="InvoiceClientClaimVm[' + invoiceCount + '].InvoiceId" /></td><td><input type="text" readonly class="form-control" value="' + DocReceiptId + '" name="InvoiceClientClaimVm[' + invoiceCount + '].DocReceiptId" /></td>  <td><input type="text" readonly class="form-control" value="' + reference1 + '" name="InvoiceClientClaimVm[' + invoiceCount + '].Reference" /></td>        <td><input type="text" readonly class="form-control" value="' + itemCount1 + '" name="InvoiceClientClaimVm[' + invoiceCount + '].ItemCount" /></td>        <td><input type="text" readonly class="form-control invoicePrice" value="' + value1 + '" name="InvoiceClientClaimVm[' + invoiceCount + '].TotalValue" /></td>    <td style="display:none;"><input type="text" readonly class="form-control" value="' + docType1 + '" name="InvoiceClientClaimVm[' + invoiceCount + '].DocType" /></td>     <td class="NonPrintable"><button id="deleteMyNewOne1" href="#" class="btn btn-danger btn-sm NonPrintable" ><i class="fas fa-times"></button></td></tr>';
+
+            var isExist = invoiceArray.includes(invoiceId);
+
+            if (!isExist) {
+                $('#invoiceTable').append(myNewInvoice);
+                invoiceArray.push(invoiceId);
+                invoiceCount++;
+                findTotalInvoice();
+
+                $.notify("تم إضافة الفاتورة بنجاح",
+                    {
+                        globalPosition: "top center",
+                        className: "success"
+                    });
+
+
+            } else {
+                $.alert({
+                    title: "عفوا",
+                    content: "الفاتورة تم إضافتها من قبل"
+                });
+            }
+
+        }
+        else // 9 -- مرتجع
+        {
+            var returnId = dataGrid.cellValue(currentRowIndex, 'DocId');
+            var reference2 = dataGrid.cellValue(currentRowIndex, 'Reference') || '';
+            var itemCount2 = dataGrid.cellValue(currentRowIndex, 'ItemCount');
+            var value2 = dataGrid.cellValue(currentRowIndex, 'TotalValue');
+            var docType2 = dataGrid.cellValue(currentRowIndex, 'DocType');
+            var sellOrderId2 = dataGrid.cellValue(currentRowIndex, 'SellOrderId');
+            var SellOrderReceiptId = dataGrid.cellValue(currentRowIndex, 'SellOrderReceiptId');
+            var DocReceiptId = dataGrid.cellValue(currentRowIndex, 'DocReceiptId');
+
+
+            var myNewReturn = '<tr class="returnClass" id="returnTable' + returnCount + '"><td style= "display:none"><input type="text" readonly class="form-control" value="' + sellOrderId2 + '" name="ReturnClientClaimVm[' + returnCount + '].SellOrderId"/></td> <td> <input type="text" readonly class="form-control" value="' + SellOrderReceiptId + '" name="InvoiceClientClaimVm[' + invoiceCount + '].SellOrderReceiptId" /></td><td style="display:none"><input type="text"  readonly class="form-control returnIdToCollect" value="' + returnId + '" name="ReturnClientClaimVm[' + returnCount + '].ReturnId"/></td>  <td><input type="text" readonly class="form-control" value="' + DocReceiptId + '" name="ReturnClientClaimVm[' + returnCount + '].DocReceiptId"/></td><td><input type="text" readonly class="form-control" value="' + reference2 + '" name="ReturnClientClaimVm[' + returnCount + '].Reference"/></td><td><input type="text" readonly class="form-control" value="' + itemCount2 + '"name="ReturnClientClaimVm[' + returnCount + '].ItemCount"/></td> <td><input type="text" readonly class="form-control returnPrice" value="' + value2 + '" name="ReturnClientClaimVm[' + returnCount + '].TotalValue"/></td><td style="display:none;"><input type="text" readonly class="form-control" value="' + docType2 + '" name="ReturnClientClaimVm[' + returnCount + '].DocType"/></td><td class="NonPrintable"><button id="deleteMyNewOne2"  href="#" class="btn btn-danger btn-sm" ><i class="fas fa-times NonPrintable"></button></td></tr>';
+
+
+            var isExist2 = returnArray.includes(returnId);
+
+            if (!isExist2) {
+                $('#returnTable').append(myNewReturn);
+                returnArray.push(returnId);
+                findTotalReturn();
+                returnCount++;
+
+                $.notify("تم إضافة المرتجع بنجاح",
+                    {
+                        globalPosition: "top center",
+                        className: "success"
+                    });
+
+            } else {
+                $.alert({
+                    title: "عفوا",
+                    content: "المرتجع تم إضافته من قبل"
+                });
+            }
+        }
+    }
+
+    $(document).on('click', '#deleteMyNewOne1', function (event) {
+        debugger;
+        var target = event.target;
+        var parentTr = $(target).closest('tr');
+
+
+        var invoiceToDeleteRow = parentTr.find('td')[2];
+        var invoiceToDelete = parseInt(invoiceToDeleteRow.firstChild.value);
+        invoiceArray.remove(invoiceToDelete);
+
+
+        $(parentTr).remove();
+        invoiceCount--;
+        findTotalInvoice();
+
+
+        var count = invoiceCount;
+        var elementCount = count;
+        $('#invoiceTable').find("tr.invoiceClass").each(function (index, element) {
+            debugger;
+            if (count > 0) {
+                elementCount=elementCount-1;
+                $(element).find("td input:text,td select").each(function () {
+                    debugger;
+                    var input = this;
+                    var name = $(input).attr('name');
+                    name=name.replace(/[0-9]/g, elementCount);
+                    $(input).attr('name',name);
+                });
+            }
+            count--;
+        });
+
+
+        $.notify("تم حذف الفاتورة بنجاح",
+            {
+                globalPosition: "top center",
+                className: "success"
+            });
+
+    });
+
+    $(document).on('click', '#deleteMyNewOne2', function (event) {
+        debugger;
+        var target = event.target;
+        var parentTr = $(target).closest('tr');
+
+        var returnToDeleteRow = parentTr.find('td')[2];
+        var returnToDelete = parseInt(returnToDeleteRow.firstChild.value);
+        returnArray.remove(returnToDelete);
+
+        $(parentTr).remove();
+        findTotalReturn();
+        returnCount--;
+        var count = returnCount;
+        var elementCount = count;
+        $('#returnTable').find("tr.returnClass").each(function (index, element) {
+            debugger;
+            if (count > 0) {
+                //console.log(element);
+                elementCount=elementCount-1;
+                $(element).find("td input:text,td select").each(function () {
+                    debugger;
+                    var input = this;
+                    var name = $(input).attr('name');
+                    name=name.replace(/[0-9]/g, elementCount);
+                    $(input).attr('name',name);
+                });
+            }
+            count--;
+        });
+        $.notify("تم حذف المرتجع بنجاح",
+            {
+                globalPosition: "top center",
+                className: "success"
+            });
+    });
+
+
+    function findTotalInvoice() {
+        debugger;
+        function sumation(a, b) {
+            if (isNaN(a) || isNaN(b))
+                alert("wrong input");
+            else
+                return (+a + +b);
+        }
+
+        var total = 0;
+        function roundNumber(num, dec) {
+            var result = Math.round(num * Math.pow(10, dec)) / Math.pow(10, dec);
+            return result;
+        }
+        $('.invoicePrice').each(function () {
+            total += roundNumber(($(this).val()), 2);
+        });
+        var myTotal = total.toFixed(2);
+        $('#invoiceTotal').val(myTotal);
+        myInvoiceTotal = myTotal;
+
+        findFinalValue();
+    }
+
+    function findTotalReturn() {
+        debugger;
+        function sumation(a, b) {
+            if (isNaN(a) || isNaN(b))
+                alert("wrong input");
+            else
+                return (+a + +b);
+        }
+
+        var total = 0;
+        function roundNumber(num, dec) {
+            var result = Math.round(num * Math.pow(10, dec)) / Math.pow(10, dec);
+            return result;
+        }
+        $('.returnPrice').each(function () {
+            total += roundNumber(($(this).val()), 2);
+        });
+        var myTotal = total.toFixed(2);
+        $('#returnTotal').val(myTotal);
+        myReturnTotal = myTotal;
+
+        findFinalValue();
+
+    }
+
+
+    $("#myEditTd").bind("change ",
+        function(e) {
+            debugger;
+            findContentReturn();
+        });
+
+    function findContentReturn() {
+        debugger;
+        function sumation(a, b) {
+            if (isNaN(a) || isNaN(b))
+                alert("wrong input");
+            else
+                return (+a + +b);
+        }
+
+        var total = 0;
+        function roundNumber(num, dec) {
+            var result = Math.round(num * Math.pow(10, dec)) / Math.pow(10, dec);
+            return result;
+        }
+        $('.contentTotal').each(function () {
+            total += roundNumber(($(this).val()), 2);
+        });
+        var myTotal = total.toFixed(2);
+        $('#calcContentTotal').val(myTotal);
+        afterDeduction = myTotal;
+
+        findFinalValue();
+
+    }
+
+    function findFinalValue() {
+        debugger;
+        var myInvoiceTotalVal = parseFloat(myInvoiceTotal) || 0;
+        var myReturnTotalVal = parseFloat(myReturnTotal) || 0;
+        var afterDeductionVal = parseFloat(afterDeduction) || 0;
+        var final = myInvoiceTotalVal - myReturnTotalVal - afterDeductionVal;
+        var final2 = final.toFixed(2);
+        $("#calcFinalValue").val(final2);
+    }
+
+    $(document).on('keydown', '#ClientName', function (e) {
+        var idInput = $("#ClientId");
+        $("#ClientName").autocomplete({
+            source: function (request, response) {
+                $.get("/ClientClaimRequest/GetClientName/", { term: request.term }, response);
+                debugger;
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(idInput).val(ui.item.ClientId);
+                myClientId = ui.item.ClientId;
+            }
+        });
+
+    });
+
+    $(document).on('keydown', '#ClientId', function (e) {
+        var nameInput = $("#ClientName");
+        $("#ClientId").autocomplete({
+            source: function (request, response) {
+                debugger;
+                $.get("/ClientClaimRequest/GetClientId/", { term: request.term }, response);
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(nameInput).val(ui.item.ClientName);
+                myClientId = ui.item.ClientId;
+            }
+        });
+    });
+
+
+
+    Array.prototype.remove = function () {
+        var what, a = arguments, L = a.length, ax;
+        while (L && this.length) {
+            what = a[--L];
+            while ((ax = this.indexOf(what)) !== -1) {
+                this.splice(ax, 1);
+            }
+        }
+        return this;
+    };
+
+
+    $(document).keypress(
+        function (event) {
+            if (event.which == '13') {
+                event.preventDefault();
+            }
+        });
+
+
+
+    $(".datepicker").datepicker({
+        dateFormat: "dd/mm/yy",
+        showButtonPanel: true,
+        changeMonth: true,
+        changeYear: true,
+        showOtherMonths: true,
+        selectOtherMonths: true
+        //,yearRange: "1930:2020"
+    });
+
+
+    $(".myEditTd").keypress(function (e) {
+        debugger;
+        var x = event.charCode || event.keyCode;
+        if (isNaN(String.fromCharCode(e.which)) && x != 46) e.preventDefault();
+    });
+
+    $(".myEditTd").keyup(function (e) {
+        findContentReturn();
+    });
+
+
+    $("#SubmitClientClaim").click(function (e) {
+        debugger;
+        if (invoiceArray.length <= 0) {
+            $.alert({
+                title: "عفوا",
+                content: "برجاء اختيار فاتورة واحدة علي الأقل"
+            });
+            return false;
+        }
+
+        var CashValue = parseFloat($("#CashValue").val());
+        var ChequeValue = parseFloat($("#ChequeValue").val());
+
+        if (CashValue <= 0 && ChequeValue <= 0) {
+            $.alert({
+                title: "عفوا",
+                content:"برجاء إدخال قيمة دفع واحدة على الأقل"
+            });
+            return false;
+        }
+
+    });
+
+</script>

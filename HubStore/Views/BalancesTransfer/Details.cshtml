@@ -1,0 +1,117 @@
+﻿@using Newtonsoft.Json;
+@model BalancesTransferDto;
+@{
+    Layout = null;
+}
+
+<style>
+    .EnquiryClass .modal-dialog .modal-content {
+        background-color: #294d87;
+        color: #FFF;
+       
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+    .modal-dialog {
+        max-width: 60%;
+    }
+
+</style>
+
+
+
+<h3 class="text-center"> تفاصيل الحركة</h3>
+<hr />
+<div class="form-group" style="display: flex; justify-content: flex-end" dir="rtl">
+    <div class="border border-info border-3" style="padding:10px">
+        <div class="row" style="padding:10px">
+                <div id="TransactionDetails"></div>
+          
+        </div>
+        <input class="btn btn-success" data-dismiss="modal" style="margin-right:10px;min-width:70px;float:left" type="button" value="تم" />
+    </div>
+
+</div>
+<script>
+
+    @if (Model.BalanceDetailList != null) {
+     @:var gridArr = @Html.Raw(JsonConvert.SerializeObject(Model.BalanceDetailList));
+    }
+        $(document).ready(function () {
+            GetData();
+            function GetData() {
+                var dxGrid = $("#TransactionDetails").dxDataGrid({
+                    dataSource: gridArr ,
+                    allowColumnResizing: true,
+                    showBorders: true,
+                    filterRow: { visible: true },
+                    headerFilter: { visible: true },
+                    remoteOperations: { sorting: true, paging: true, filtering: true },
+                    columnChooser: { enabled: false },
+                    columnSelector: true,
+                    scrolling: {
+                        mode: 'infinite',
+                        preloadEnabled: false
+                    },
+                    height: 450,
+                    paging: { pageSize: 1000000 },
+                    pager: { showInfo: true, visible: true },
+                    //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                    filterPanel: {
+                        visible: true
+                    },
+
+                    onRowUpdated: function (e) {
+                        debugger;
+                        sendTempData(e.data);
+                        debugger;
+                    },
+                    onEditingStart: function (e) {
+                        debugger;
+                        console.log(e);
+                        OriginalExpireDate = e.key.ExpireDate;
+                        OriginalBatchNumber = e.key.BatchNumber;
+                    },
+                    onCellClick: function (e) {
+                    },
+                    onRowValidating: function (e) {
+
+                    },
+                    onRowPrepared: function (e) {
+                        debugger;
+                        if (e.values) {
+                        }
+                    },
+                    onToolbarPreparing: function (e) {
+
+                    },
+                    onEditorPrepared: function (options) {
+                        debugger;
+                    },
+                    filterSyncEnabled: false,
+                    filterBuilder: {},
+                    columns: [
+                        { dataField: "BaseId", caption: "كود" },
+                        { dataField: "HeaderId", caption: "كود الحركة"},
+                        { dataField: "ItemId", caption: "كود الصنف" },
+                        { dataField: "Quantity", caption: "الكمية"},
+                        { dataField: "Price", caption: "السعر" },
+                        { dataField: "TotalValue", caption: "القيمة الإجمالية" },
+                        { dataField: "MainDiscount", caption: "الخصم الأساسى"},
+                        { dataField: "AddedDiscount", caption: "الخصم الإضافى" },
+                        { dataField: "TotalPrice", caption: "صافى قبل الضريبة" },
+                        { dataField: "VatValue", caption: "الضريبة" },
+                        { dataField: "NetValue", caption: "الصافى" },
+                    ],
+                    onEditorPreparing: function (e) {
+                        
+                    },
+                    stateStoring: {
+                        enabled: false
+                    }
+                }).dxDataGrid("instance");
+   }
+    });
+</script>

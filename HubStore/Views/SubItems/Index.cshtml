@@ -1,0 +1,227 @@
+﻿@{
+    ViewBag.Title = "تكويد مجموعة أصناف";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div id="grid"></div>
+
+
+
+
+@section Scripts{
+
+    <script>
+        var dataTable;
+        $(function () {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var subItem = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "SubItems")'
+            });
+
+
+            var dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: subItem
+                },
+                keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "subItem"
+                    // allowExportSelectedData: true
+                },
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupSubItemForm('@Url.Action("Save", "SubItems")') }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "subItemDxDataGrid"
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "SubItemName", caption: "مجموعة الصنف" },
+                    { dataField: "MainItemName", caption: "القسم الفرعى" },
+                    { dataField: "SectionName", caption: "القسم الرئيسى", "encoded": true },
+                    { dataField: "SubItemDescription", caption: "الوصف"},
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupSubItemForm('@Url.Action("Save", "SubItems")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+        });
+
+
+        function PopupSubItemForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                        //,title: "تكويد أصناف"
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitSubItemForm(form) {
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            $("#grid").dxDataGrid('instance').refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف مجموعة الأصناف",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function (result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "SubItems")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                } else {
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

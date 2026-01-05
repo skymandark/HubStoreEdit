@@ -1,0 +1,90 @@
+﻿@model CoreOne.HubStore.ViewModels.AddItemFlagMaster;
+
+@{
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 70%
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    
+</style>
+
+
+<form method="post" asp-controller="Items" asp-action="AddFlag" onsubmit="return SubmitAddFlagsForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+
+        <input asp-for="BaseId" hidden />
+
+        <div class="form-group">
+            <label class="col-form-label">خاصية ثابتة</label>
+            <div class="input-group selectpicker">
+                @*@Html.DropDownList("ItemFlagDetailId", (MultiSelectList)ViewBag.FlagDetail, new { @class = "form-control", id = "ItemFlagDetailId", multiple = "multiple", style = "height:200px; font-size:20px;" })*@
+
+                @Html.ListBoxFor(m => m.SelectedValues, Model.AllValues, new { @class = "form-control selectpicker" })
+                <span class="text-danger " asp-validation-for="ItemFlagDetailId"></span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="col-form-label">خاصية متغيرة</label>
+            <div class="input-group selectpicker">
+                <select asp-for="FlagMasterId" asp-items="@Model.MasterFlags">
+                    <option>--برجاء اختيار الخاصية--</option>
+                </select>
+            </div>
+        </div>
+
+    </div>
+
+
+    <div id="partialViewContainer">
+
+    </div>
+
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+    </div>
+</form>
+
+
+
+<script type="text/javascript">
+
+    $( document ).ready(function() {
+        $("#SelectedValues").kendoMultiSelect({
+            autoClose: false
+        }).data("kendoMultiSelect");
+
+        $("#FlagMasterId").width(500).kendoDropDownList();
+        
+    });
+
+    $("#FlagMasterId").change(function () {
+        debugger;
+        var flagMaster = $("#FlagMasterId").val();
+        //var arr = document.getElementsByName('ItemFlagDetailList');
+        $.ajax({
+            url: "/Items/ItemFlagValues",
+            type: "POST",
+            dataType: "html",
+            data: { count: $("#FlagCount").val() , ItemFlagMasterId: flagMaster , itemId :$("#BaseId").val() /*, ItemFlagDetailList : arr */},
+            success: function (data) {
+                $('#partialViewContainer').html(data);
+            }
+        });
+    });
+
+</script>

@@ -1,0 +1,13 @@
+﻿@model HubStore.VM.DistrictTruckVm
+
+<div class="form-group">
+    <label class="col-form-label">العربات</label>
+    <div class="input-group">
+        @*@Html.ListBoxFor(m => m.SelectedValues, Model.AllValues, new { @class = "form-control selectpicker" })*@
+              
+        <select asp-for="SelectedValues" 
+                asp-items="@(new SelectList(Model.TrucksData,"BaseId","NameArab"))"
+                class = "form-control selectpicker">
+        </select>
+    </div>
+</div>

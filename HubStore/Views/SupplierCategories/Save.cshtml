@@ -1,0 +1,33 @@
+﻿@model CoreOne.HubStore.Domain.SupplierCategory
+@{
+    Layout = null;
+}
+<form method="post" asp-controller="SupplierCategories" asp-action="Save" onsubmit="return SubmitSupplierCategoriesForm(this)">
+    <div dir="rtl"  lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+
+        <div class="form-group"  >
+            <label asp-for="Name_Arab" class="control-label  "></label>
+            <input asp-for="Name_Arab" class="form-control" />
+            <span asp-validation-for="Name_Arab" class="text-danger"  ></span>
+        </div>
+        <div class="form-group"  >
+            <label asp-for="Name_Eng" class="control-label  "></label>
+            <input asp-for="Name_Eng" class="form-control" dir="ltr"/>
+            <span asp-validation-for="Name_Eng" class="text-danger"  ></span>
+        </div>
+        @*<div class="form-group"  >
+            <label asp-for="Notes" class="control-label  "></label>
+            <textarea asp-for="Notes" class="form-control"></textarea>
+            <span asp-validation-for="Notes" class="text-danger"  ></span>
+        </div>*@
+
+    </div>
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        <input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" />
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+    </div>
+</form>

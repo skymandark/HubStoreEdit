@@ -1,0 +1,388 @@
+﻿@model CoreOne.HubStore.ViewModels.SupplierInvoiceReport ;
+@{
+    ViewData["Title"] = "طلب شراء";
+}
+
+@{
+    Layout = null;
+}
+
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .table1 th, .table1 tr, .table1 td {
+        border: 2px solid #464646;
+        border-collapse: collapse;
+    }
+
+    table td input[type="text"] {
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+
+    table td input[readOnly] {
+        background-color: #ffffff !important;
+    }
+
+    .center {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        width: 50%;
+    }
+</style>
+
+<div id="showMyTable">
+    <table id="mainTable">
+        @if (Model.ShowCompanyInfo)
+        {
+            <table class="table1 table table-bordered" id="" dir="rtl" style="width: 100%;">
+
+                <tr>
+                    <td class="text-center" style="width: 33.33%;">
+                        <span>@Model.CompanyNameArab</span>
+                        <br />
+                        <span>@Model.CompanyDescAr</span>
+                    </td>
+                    <td style="width: 33.33%;">
+                        <img src="~/img/logo.png" alt="Logo" style="display: block; width: 100%; height: 100%;" />
+
+                    </td>
+                    <td class="text-center" style="width: 33.33%;">
+                        <span>@Model.CompanyNameEng</span>
+                        <br />
+                        <span>@Model.CompanyDescEng</span>
+                    </td>
+                </tr>
+            </table>
+        }
+
+        <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+            <tr>
+                <td class="text-center">ك المورد: @Model.SupplierId</td>
+                <td class="text-center"> الاسم : @Model.SupplierName</td>
+                <td class="text-center">م المشتريات : @Model.PurchaseEmployee</td>
+            </tr>
+        </table>
+        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;">
+
+            <tr>
+                <td style="width: 50%;">
+                    <table class="table1 table table-bordered" style="width: 100%;">
+                        <tr>
+                            <td>
+                                تاريخ المستند : @Model.DocDate.ToString("dd/MM/yyyy")
+                            </td>
+
+                        </tr>
+                        <tr>
+                            <td>
+                                المخزن : @Model.BranchName
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </td>
+
+                <td style="width: 50%;">
+                    <table class="table1 table table-bordered" style="width: 100%;">
+                        <tr>
+                            <td>
+                                فاتورة رقم : @Model.ReceiptId
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                الكود المرجعي : @Model.Remarks
+                            </td>
+                        </tr>
+                    </table>
+
+                </td>
+            </tr>
+        </table>
+
+        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;" dir="rtl">
+
+
+            @{
+                decimal TotalValue = 0;
+                decimal TotalDiscountValue = 0;
+                decimal TotalAddedDiscount = 0;
+                decimal TotalPrice = 0;
+                decimal VatValue = 0;
+                decimal NetValue = 0;
+            }
+            <thead>
+            <th>م</th>
+            <th>ك الصنف</th>
+            <th>اسم الصنف</th>
+            @*<th>نوع الحركة</th>
+                <th>الوحده</th>*@
+            <th>الكمية</th>
+            @*<th>ك بونص</th>*@
+            <th>السعر</th>
+            <th>الإجمالى</th>
+            @*<th>الخصم</th>
+            <th>خصم إضافى</th>*@
+            <th>صافى قبل الضريبة</th>
+            <th>الضريبة</th>
+            <th>الصافى</th>
+
+            </thead>
+            <tbody>
+                @foreach (var item in Model.SupplierInvoiceDetailList)
+                {
+                    <tr>
+                        <td>@item.Serial</td>
+                        <td>@item.ItemId</td>
+                        <td>@item.ItemName</td>
+                        @*<td>@item.TransactionTypeName</td>
+                            <td>@item.PackageName</td>*@
+                        <td>@item.Quantity</td>
+                        @*<td>@item.BonusQuantity</td>*@
+                        <td>@item.Price</td>
+                        <td>@item.TotalValue</td>
+                        @*<td>@item.DiscountValue</td>
+                        <td>@item.AddedDiscountValue</td>*@
+                        <td>@item.TotalPrice</td>
+                        <td>@item.VatValue</td>
+                        <td>@item.NetValue</td>
+                    </tr>
+
+
+                }
+            </tbody>
+            <tfoot>
+                @*<tr>
+                    <td colspan="11" class="text-center">
+                        خصم الفاتورة
+                    </td>
+                    <td>
+                        @Model.InvoiceDiscount
+                    </td>
+                </tr>*@
+                <tr>
+                    <td colspan="6" class="text-center">
+                        الإجماليات
+                    </td>
+
+                    <td>
+                        @foreach (var item in Model.SupplierInvoiceDetailList)
+                        {
+                            TotalValue = TotalValue + item.TotalValue;
+                        }
+                        @TotalValue
+
+                    </td>
+                    @*<td>
+                        @foreach (var item in Model.SupplierInvoiceDetailList)
+                        {
+                            TotalDiscountValue = TotalDiscountValue + item.DiscountValue;
+                        }
+                        @TotalDiscountValue
+                    </td>
+                    <td>
+                        @foreach (var item in Model.SupplierInvoiceDetailList)
+                        {
+                            TotalAddedDiscount = TotalAddedDiscount + item.AddedDiscountValue;
+                        }
+                        @TotalAddedDiscount
+                    </td>*@
+                    <td>
+                        @foreach (var item in Model.SupplierInvoiceDetailList)
+                        {
+                            TotalPrice = TotalPrice + item.TotalPrice;
+                        }
+                        @TotalPrice
+                    </td>
+                    <td>
+                        @foreach (var item in Model.SupplierInvoiceDetailList)
+                        {
+                            VatValue = VatValue + item.VatValue;
+                        }
+
+                        @VatValue
+                    </td>
+                    @*<td>
+                        @foreach (var item in Model.SupplierInvoiceDetailList)
+                        {
+                            NetValue = NetValue + item.NetValue;
+                        }
+
+                        @(NetValue -  Model.InvoiceDiscount)
+                    </td>*@
+                </tr>
+
+                @*<tr>
+                    <td colspan="14" class="text-center">
+                        عدد الأصناف : @Model.ItemCount
+                    </td>
+                </tr>*@
+                @*<tr>
+                        <td colspan="12" class="text-center">
+                            إجمالي الفاتورة : @Model.TotalValue
+                        </td>
+                    </tr>*@
+            </tfoot>
+        </table>
+
+
+
+        <table class="table1 table table-bordered" style="width: 100%;">
+            <tr>
+
+                <th>الرصيد الحالى</th>
+                <th>المسدد</th>
+                <th>الرصيد السابق</th>
+
+
+            </tr>
+            <tr>
+                <td>
+                    @Model.CurrentBalance
+                </td>
+                <td>
+                    @Model.PaidBalance
+                </td>
+                <td>
+                    @Model.PrevBalance
+                </td>
+            </tr>
+
+        </table>
+
+
+        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%; display: none;" dir="rtl">
+            <tr>
+                <td>
+                    توقيع أول
+                </td>
+                <td>
+                    توقيع ثاني
+                </td>
+            </tr>
+        </table>
+        @if (Model.ShowCompanyInfo)
+        {
+            <div style="position: fixed; bottom: 0;">
+                <hr style="margin: 20px; border: solid #c9c7c7 1px;" />
+                <tfoot>
+                    <tr class="text-Center">
+                        <td class="text-Center">
+                            <span>@Model.CompanyTelephone</span> ــ <span>@Model.CompanyEmail</span> ــ <span dir="rtl">@Model.CompanyAddress</span>
+                        </td>
+                    </tr>
+                </tfoot>
+            </div>
+        }
+    </table>
+</div>
+
+@if (Model.Photos.Count > 0)
+{
+    <div class="">
+        <div class="border border-info border-3" style="margin-top: 5px;" dir="rtl">
+            <div class="row" style="margin: 5px;">
+                <h6>الفواتير</h6>
+                <table class="table table-stripped table-responsive" width="100%" border="0">
+                    <tbody>
+                        <tr class="d-flex">
+                            @foreach (var item in Model.Photos)
+                            {
+
+                                <td class="col-sm-2" id="pic-@item.FileId">
+                                    <span>
+                                        <a href="/SupplierInvoicesReport/DownloadFile/@item.FileId" class="btn btn-success btn-sm"><i class="fas fa-download"></i></a>
+                                    </span>
+                                    <a data-fancybox="gallery" href='@item.FileUrl'>
+                                        <img src='@item.FileUrl' style="width: 200px; height: 200px;">
+                                    </a>
+                                </td>
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+}
+
+<div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px" dir="rtl">
+    <input class="btn btn-success" id="btnPrint" style="margin-right: 10px;" type="button" value="طباعة" />
+    <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="انهاء" />
+</div>
+
+
+<script type="text/javascript">
+
+    $.fancybox.defaults.buttons = [
+        //'download',
+        'thumbs', 'close',
+        //'share',
+        'fullScreen', 'slideShow', 'zoom'
+    ];
+
+    $(document).ready(function () {
+
+        $("#btnPrint").on('click',
+            function () {
+                debugger;
+                createPDF();
+            });
+    });
+
+    function createPDF() {
+        var sTable = document.getElementById('showMyTable').innerHTML;
+        var style = "<style>";
+        style = style + "table {width: 100%;font: 15px Calibri; direction: rtl; }";
+        style = style + "table, th, td {border: solid 1px #DDD; border-collapse: collapse;";
+        style = style + "padding: 2px 3px;text-align: center;}";
+        style = style + ".NonPrintable { display: none; }";
+        style = style + ".form-control{ border:0;padding:0;overflow:visible;width:150px;text-align: center; }";
+        style = style + "</style>";
+
+        // CREATE A WINDOW OBJECT.
+        var win = window.open('', '', 'height=1200,width=1900');
+
+        win.document.write('<html><head>');
+        win.document.write('<title>@DateTime.Now.ToShortTimeString()</title>');   // <title> FOR PDF HEADER.
+        win.document.write(style);          // ADD STYLE INSIDE THE HEAD TAG.
+        win.document.write('</head>');
+        win.document.write('<body>');
+        //win.document.write('<img src="/assets/img/PioneersSecurityLogo.jpg" alt="Logo" style="width:180px;height:48px;">');
+        win.document.write(sTable);         // THE TABLE CONTENTS INSIDE THE BODY TAG.
+        win.document.write('</body></html>');
+        win.document.close(); 	// CLOSE THE CURRENT WINDOW.
+
+        win.print();    // PRINT THE CONTENTS.
+        win.close();
+
+    }
+</script>

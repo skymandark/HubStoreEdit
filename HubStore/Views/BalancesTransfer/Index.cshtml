@@ -1,0 +1,232 @@
+﻿@model BalancesTransferDto
+@using Newtonsoft.Json
+@using Service.Extensions
+@{
+    ViewBag.Title = "ترحيل القيود";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+
+    .btn-group {
+        display: block;
+    }
+
+    .dx-placeholder {
+        margin-left: 374px;
+    }
+</style>
+
+
+<div style="width:100%;margin:15px auto;" class="container-fluid">
+    <form id="submitMyForm" method="post">
+        <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px; ">
+            <div class="" style="margin-top: 8px;">
+                <div class="border border-info border-3" style="padding:20px;">
+                    <div class="row " style="margin: 5px;">
+                        <div class="col-12">
+                            <div class="form-group">
+                                <label asp-for="ApproveDefId" class="control-label"></label>
+                                <select asp-for="ApproveDefId" asp-items="Model.ApproveDefs.ToSelectListApproveDef(Model.ApproveDefId)" class="form-control" onchange="LoadDiv();"><option selected value="" disabled>--من فضلك اختر نوع الحركة--</option></select>
+                                <span class="text-danger" asp-validation-for="ApproveDefId"></span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </form>
+    <div id="TableContainer" class=" k-rtl" style="margin: 8px;">
+        <div id="gridReport" class="grid1" style="margin-top: 8px; "></div>
+    </div>
+</div>
+
+
+
+@section Scripts{
+    <script>
+            $(document).ready(function () {
+                  DevExpress.config({
+                rtlEnabled: true
+            });
+                LoadDiv();
+                $("#HeaderPage").text("ترحيل القيود");
+
+            });
+
+            $("#ShowResults").on("click", function () {
+
+
+
+            });
+
+            function LoadDiv() {
+                dxGridClientItemsPrice = $("#gridReport").dxDataGrid({
+                       dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("ReadHeaders", "BalancesTransfer")',
+                           loadParams: { ApproveDefId: $("#ApproveDefId").val()},
+                    onBeforeSend: function(operation, ajaxSettings) {
+                    }
+                }),
+                    showBorders: true,
+                    showRowLines: true,
+                    showColumnLines: true,
+                     allowColumnResizing: true,
+                    rowAlternationEnabled: true,
+                    selection: {
+                        mode: "single"
+                    },
+                    filterRow: { visible: true },
+                    headerFilter: { visible: true },
+                    remoteOperations: { sorting: true, paging: true, filtering: true },
+                    columnSelector: true,
+                    //scrolling: {
+                    //    mode: 'infinite',
+                    //    preloadEnabled: false
+                    //},
+
+                    height: 613,
+                    paging: { pageSize: 16 },
+                    pager: { showInfo: true, visible: true },
+                       columnAutoWidth: true,
+                    filterPanel: {
+                        visible: true
+                    },
+                    onRowUpdated: function (e) {
+
+                    },
+
+                    onEditingStart: function (e) {
+
+
+                    },
+                    onEditingEnd: function (e) {
+
+                    },
+                    onEditorPreparing: function (e) {
+
+                    },
+
+
+                    filterSyncEnabled: false,
+                    columns: [
+                        { dataField: "BaseId", caption: "كود"},
+                        { dataField: "DocDate", caption: "تاريخ المستند",dataType: 'date', format: "dd/MM/yyyy"},
+                        { dataField: "EntryDate", caption: "تاريخ الإدخال", dataType: 'date', format: "dd/MM/yyyy" },
+                        { dataField: "BranchId", caption: "كود المخزن" },
+                        { dataField: "BranchName", caption: "المخزن" },
+                        { dataField: "TotalValue", caption: "القيمة الإجمالية" },
+                        { dataField: "TotalPrice", caption: "الصافى قبل الضريبة"},
+                        { dataField: "TotalMainDiscount", caption: "الخصم الإساسى" },
+                        { dataField: "TotalAddedDiscount", caption: "الخصم الإضافى" },
+                        { dataField: "VatValue", caption: "الضريبة" },
+                        { dataField: "NetValue", caption: "الصافى" },
+                        { dataField: "ApproveDefId", caption: "نوع الحركة", visible: false },
+                        { dataField: "ApproveDefName", caption: "الحركة"},
+                        {
+                            type: "buttons",
+                            buttons: [
+                                {
+                                    icon: "fas fa-info",
+                                    hint: "تفاصيل",
+                                    visible: true,
+                                    onClick: function (e) {
+                                        HeaderDetailsForm('@Url.Action("ReadHeaderDetails", "BalancesTransfer")?ApproveDefId=' + e.component.cellValue(e.row.rowIndex, "ApproveDefId") + '&headerId=' +
+                                            e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                    }
+                                }
+                            ]
+                        },
+                         {
+                            type: "buttons",
+                             buttons: [
+                                {
+                                    icon: "fas fa-chevron-circle-left",
+                                    hint: "ترحيل الرصيد",
+                                    visible: true,
+                                    onClick: function (e) {
+                                        BalanceTransferProcess('@Url.Action("BalanceTransferProcess", "BalancesTransfer")?ApproveDefId=' + e.component.cellValue(e.row.rowIndex, "ApproveDefId") + '&headerId=' +
+                                            e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    stateStoring: {
+                        enabled: false
+                    },
+                }).dxDataGrid("instance");
+
+            }
+
+        $(document).keypress(
+            function (event) {
+                if (event.which == '13') {
+                    event.preventDefault();
+                }
+            });
+
+
+        $('div')
+            .each(function () { // loop through all matched elements
+                $(this).removeAttr("tabindex");
+            });
+
+
+            function HeaderDetailsForm(url) {
+                var formDiv = $('<div/>');
+                $.get(url)
+                    .done(function (response, result) {
+                        formDiv.html(response);
+                        var box = bootbox.dialog({
+                            closeButton: false,
+                            show: false,
+                            locale: 'ar',
+                            size: "large",
+                            message: formDiv
+                        });
+                        box.modal('show');
+                        box.addClass('EnquiryClass');
+                    });
+            }
+
+
+            function BalanceTransferProcess(url) {
+                var formDiv = $('<div/>');
+                $.get(url)
+                    .done(function (response, result) {
+                        debugger;
+                        if (response.Success == true) {
+
+                            Swal.fire(
+                                'تهانينا',
+                                result.message,
+                                'success'
+                            );
+                            $("#gridReport").dxDataGrid("instance").refresh();
+                        }
+                        else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: result.message
+                            });
+                        }
+                    });
+            }
+    </script>
+
+
+
+}

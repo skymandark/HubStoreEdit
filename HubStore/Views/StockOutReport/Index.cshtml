@@ -1,0 +1,325 @@
+﻿@{
+    ViewBag.Title = "اذون الصرف";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @*@model CoreOne.CRM.Dtos.UserCanDoDto;*@
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div id="TableContainer" class=" k-rtl">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts {
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var myData = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("Read", "StockOutReport")',
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: myData
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                columnAutoWidth: true,
+                selection: {
+                    mode: "single"
+                },
+                allowColumnResizing: true,
+                onFocusedCellChanged: function(e) {
+                    rowData = e.row.data;
+                    currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+                    //       debugger;
+                    //alert("onRowUpdated");
+                },
+                onEditingStart: function(e) {
+                    //        debugger;
+                    //alert("onEditingStart");
+                },
+                onEditingEnd: function(e) {
+                    //       debugger;
+                    //alert("onEditingEnd");
+                },
+                onFocusedCellChanging: function(e) {
+
+
+                    //       debugger;
+                    //alert("onRowUpdating");
+                },
+                onRowValidating: function(e) {
+
+                    //    debugger;
+                    //alert("onRowUpdating");
+                },
+                filterSyncEnabled: false,
+                "export": {
+        @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "StockOutReport"
+                    // allowExportSelectedData: true
+                },
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "م", visible: false},
+                    {
+                        dataField: "ReceiptId", caption: "رقم اذن الصرف",
+                        calculateDisplayValue: function (rowData) {
+                            if (rowData["ReceiptId"] == 0) {
+                                return "";
+                            }
+                            return rowData["ReceiptId"];
+                        }
+                    },
+                    {
+                        dataField: "SellOrderReceiptId", caption: "كود أمر التوريد",
+                        calculateDisplayValue: function (rowData) {
+                            if (rowData["SellOrderReceiptId"] == 0) {
+                                return "";
+                            }
+                            return rowData["SellOrderReceiptId"];
+                        }
+                    },
+                    //{
+                    //    dataField: "TransferOrderReceiptId", caption: "كود أمر التحويل",
+                    //    calculateDisplayValue: function (rowData) {
+                    //        if (rowData["TransferOrderReceiptId"] == 0) {
+                    //            return "";
+                    //        }
+                    //        return rowData["TransferOrderReceiptId"];
+                    //    }
+                    //},
+                    { dataField: "SellOrderId", caption: "م أمر البيع", visible: false},
+                    { dataField: "ClientId", caption: "كود الفرع المستلم"},
+                    { dataField: "ClientName", caption: "اسم الفرع المستلم" },
+                    { dataField: "BranchId", caption: "كود المخزن", visible: false },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "DocDate", caption: "تاريخ المستند", dataType: 'date', format: "dd/MM/yyyy" },
+                    //{ dataField: "TotalValue", caption: "القيمة الكلية", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalDiscount", caption: "خصم", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalAddedDiscount", caption: "خصم إضافي", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalPrice", caption: "السعر الكلي", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "VatValue", caption: "الضريبة", format: { type: "fixedPoint", precision: 2 } },
+                    { dataField: "NetValue", caption: "الصافي", format: { type: "fixedPoint", precision: 2 }},
+                    { dataField: "Notes", caption: "ملاحظات" },
+                    { dataField: "IsDeleted", caption: "ملغى؟", visible: true },
+                    { dataField: "InvoiceIssued", caption: "أصدرت الفاتورة؟" , visible: true},
+                    {
+                        type: "buttons",
+                        width: 150,
+                        buttons: [
+                            {
+                                icon: "fas fa-info",
+                                hint: "تفاصيل",
+                                visible: true,
+                                onClick: function(e) {
+                                    PopupForm('@Url.Action("Details", "StockOutReport")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-times",
+                                hint: "إلغاء",
+                                cssClass: "btn-danger",
+                                visible: function(e) {
+                                    // إظهار الزر فقط إذا لم يكن ملغياً ولم تصدر فاتورة
+                                    return !e.row.data.IsDeleted && !e.row.data.InvoiceIssued;
+                                },
+                                onClick: function(e) {
+                                    CancelStockOut(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+
+        // دالة إلغاء إذن الصرف - مع تحديث محسّن
+        function CancelStockOut(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من إلغاء إذن الصرف؟<br/><strong>لن يمكن التراجع عن هذا الإجراء</strong>",
+                buttons: {
+                    confirm: {
+                        label: '<i class="fa fa-check"></i> نعم، إلغاء',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: '<i class="fa fa-times"></i> لا، إلغاء الأمر',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("CancelStockOut", "StockOutReport")',
+                            data: { id: id },
+                            success: function(data) {
+                                if (data.success) {
+                                    // تحديث الـ Grid بإعادة تحميل البيانات من السيرفر
+                                    dataTable.getDataSource().reload();
+
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            },
+                            error: function(xhr, status, error) {
+                                $.notify("حدث خطأ أثناء إلغاء إذن الصرف: " + error,
+                                    {
+                                        globalPosition: "top center",
+                                        className: "error"
+                                    });
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+
+        @*function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف طلب الشراء",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "StockInReport")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        function formatDate(date) {
+            var d = new Date(date),
+                month = '' + (d.getMonth() + 1),
+                day = '' + d.getDate(),
+                year = d.getFullYear();
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+            return [year, month, day].join('/');
+        }*@
+    </script>
+}

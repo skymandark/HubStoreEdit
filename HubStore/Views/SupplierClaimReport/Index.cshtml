@@ -1,0 +1,299 @@
+﻿@{
+    ViewBag.Title = "مطالبة المورد";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @*@model CoreOne.CRM.Dtos.UserCanDoDto;*@
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+
+
+<div id="TableContainer" class=" k-rtl">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var myData = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("Read", "SupplierClaimReport")',
+                //   // updateUrl: "@Url.Action("UpdateOrder", "Northwind")",
+                //   // insertUrl: "@Url.Action("InsertOrder", "Northwind")",
+                //   // deleteUrl: "@Url.Action("DeleteOrder", "Northwind")",
+
+                //    onBeforeSend: function(operation, ajaxSettings) {
+                //        // operation - any of "load", "update", "insert", "delete"
+                //        // ajaxSettings - http://api.jquery.com/jquery.ajax/
+                //    }
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: myData
+                },
+                //editing: {
+                //    mode: "batch",
+                //    editEnabled: true,
+                //    allowUpdating: true,
+                //    selectTextOnEditStart: true,
+                //    startEditAction: "click",
+                //    editOnKeyPress: true
+                //},
+                //keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+
+                allowColumnResizing: true,
+                onFocusedCellChanged: function(e) {
+                    rowData = e.row.data;
+                    currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnAutoWidth: true,
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+                    //       debugger;
+                    //alert("onRowUpdated");
+                },
+                onEditingStart: function(e) {
+                    //        debugger;
+                    //alert("onEditingStart");
+                },
+                onEditingEnd: function(e) {
+                    //       debugger;
+                    //alert("onEditingEnd");
+                },
+                onFocusedCellChanging: function(e) {
+
+
+                    //       debugger;
+                    //alert("onRowUpdating");
+                },
+                onRowValidating: function(e) {
+
+                    //    debugger;
+                    //alert("onRowUpdating");
+                },
+                filterSyncEnabled: false,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "StockInReport"
+                    // allowExportSelectedData: true
+                },
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "كود" },
+                    { dataField: "SupplierId", caption: "كود المورد"},
+                    { dataField: "SupplierName", caption: "المورد" },
+                    { dataField: "InvoiceTotal", caption: "إجمالي الفواتير" },
+                    { dataField: "ReturnTotal", caption: "إجمالي المرتجعات" },
+                    //{ dataField: "DeductionTotal", caption: "إجمالي الخصومات" },
+                    { dataField: "TotalAfterDeduction", caption: "الصافي" },
+                    {
+                        dataField: "DocDate", caption: "تاريخ المستند", dataType: 'date', format: "dd/MM/yyyy",
+                    },
+                    { dataField: "Remarks", caption: "ملاحظات" },
+                    { dataField: "IsClosed", caption: "ملغى؟", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "far fa-times-circle",
+                                hint: "إغلاق",
+                                onClick: function(e) {
+                                    Close(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-info",
+                                hint: "تفاصيل",
+                                visible: true,
+                                onClick: function(e) {
+                                    PopupForm('@Url.Action("Details", "SupplierClaimReport")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+        function Close(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من إغلاق المطالبة",
+                buttons: {
+                    confirm: {
+                        label: 'إغلاق',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Close", "SupplierClaimReport")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        @*function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف طلب الشراء",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "SupplierClaimReport")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        function formatDate(date) {
+            var d = new Date(date),
+                month = '' + (d.getMonth() + 1),
+                day = '' + d.getDate(),
+                year = d.getFullYear();
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+            return [year, month, day].join('/');
+        }*@
+    </script>
+}

@@ -1,0 +1,134 @@
+﻿@model IEnumerable<CoreOne.HubStore.ViewModels.RequestUserApproveStepsResultVm>
+@{
+    ViewBag.Title = "الموافقات";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+@*<style>
+    .modal-header {
+        border-bottom: 1.5px solid #e5e5e5 !important;
+        font-size: 1.5em !important;
+    }
+
+    .modal-footer {
+        border-top: 1.5px solid #e5e5e5 !important;
+    }
+
+    .modal-content {
+        border-style: solid;
+        border-radius: 15px 5px;
+        font-size: 16px;
+    }
+
+    .modal-dialog {
+        overflow-y: initial !important
+    }
+
+    .modal-body {
+        max-height: 660px;
+        overflow-y: auto;
+    }
+
+    ul.ui-autocomplete {
+        z-index: 1100;
+    }
+
+    .ui-state-active {
+        border: 1px solid #3c8dbc;
+        background: #3c8dbc;
+    }
+</style>*@
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+</style>
+
+@if (Model.Count() > 0)
+{
+
+
+
+    //if this user has steps in this approve system
+    //in jquery ui accordion
+    <div id="accordionApproval">
+        @foreach (var item in Model)
+        {
+            <h3>@item.ApproveDefName - @item.ApproveName</h3>
+            <div>
+                @if (item.ApproveDefId == 1)//PurchaseOrder
+                {
+                    @await Component.InvokeAsync("PurchaseOrderdxComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 2)//StockIn
+                {
+                    @await Component.InvokeAsync("StockIndxComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 3)//SupplierInvoice
+                {
+                    @await Component.InvokeAsync("SupplierInvoiceComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 4)//PurchaseOrderReturn
+                {
+                    @await Component.InvokeAsync("PurchaseOrderReturnComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 11)//StockInReturn
+                {
+                    @await Component.InvokeAsync("StockInReturnComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 5)//SupplierClaim
+                {
+                    @await Component.InvokeAsync("SupplierClaimComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 6)//SellOrder
+                {
+                    @await Component.InvokeAsync("SellOrderComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 7)//StockOut
+                {
+                    @await Component.InvokeAsync("StockOutComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+
+                else if (item.ApproveDefId == 8)//StockOutReturn
+                {
+                    @await Component.InvokeAsync("StockOutReturnComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 9)//ClientInvoice
+                {
+                    @await Component.InvokeAsync("ClientInvoiceComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+
+                else if (item.ApproveDefId == 10)//ClientClaim
+                {
+                    @await Component.InvokeAsync("ClientClaimComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 12) //TransferOrder
+                {
+                    @await Component.InvokeAsync("TransferOrderComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+                else if (item.ApproveDefId == 13) //DirectStockIn
+                {
+                    @await Component.InvokeAsync("DirectStockIndxComponent", new { id = item.ApproveStepID, action = item.Action, controller = item.Controller, ApproveLink = item.ApproveLink, ApproveDefId = item.ApproveDefId })
+                }
+
+            </div>
+        }
+    </div>
+}
+else
+{
+    <h2>غير متاح لك التعامل مع هذه الصفحة</h2>
+}
+@section Scripts{
+    <script>
+        $(function () {
+            $("#accordionApproval").accordion({ autoHeight: 'true', heightStyle: 'content', active: false, collapsible: true });
+        });
+
+    </script>
+
+}

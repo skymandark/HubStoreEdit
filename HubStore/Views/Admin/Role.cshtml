@@ -1,0 +1,197 @@
+﻿@model CoreOne.HubStore.Dtos.UserDetail.IRoleDto
+
+@{
+    if (Model.IsDefaultId())
+    {
+        ViewBag.Title = "إضافة صلاحية";
+    }
+    else
+    {
+        ViewBag.Title = "تعديل صلاحية";
+    }
+    Layout = "_Layout";
+}
+
+<form id="client-form" asp-controller="Admin" asp-action="Role" Method="post">
+
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <!--Hidden -->
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="RoleType" />
+    <input type="hidden" asp-for="RoleValue" />
+    <div class="card mt-3">
+        @if (Model.IsDefaultId())
+        {
+            <h5 class="card-header text-center">إضافة صلاحية جديدة</h5>
+        }
+        else
+        {
+            <h5 class="card-header text-center">تعديل الصلاحية</h5>
+        }
+        <div class="card-body" dir="rtl">
+
+            <!--Input - text -->
+            <div class="form-group row">
+                <label asp-for="Name" class="col-sm-2 col-form-label">اسم الصلاحية</label>
+                <div class="col-sm-4">
+                    <input type="text" required class="form-control" asp-for="Name" autocomplete="off" style="margin-right: -15px; width: 105%">
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-group row">
+                <label class="col-sm-2 col-form-label">البرنامج</label>
+                <select class="col-sm-4 form-control" asp-for="ApplicationId" id="applicationId" name="applicationId" asp-items="@(new SelectList(Model.Applications, "Id", "AppName"))">
+                    <option selected disabled="">اختر البرنامج</option>
+                </select>
+            </div>
+            <div class="form-group row">
+                <label class="col-sm-2 col-form-label">الشاشات</label>
+                <div class="col-sm-4" id="treeview" style="margin-top: 5px;"></div>
+            </div>
+
+            <!--Button-->
+            <div class="form-group row">
+                <div class="col-sm-6">
+                    <button type="submit" id="submitRole" class="btn btn-success">حفظ</button>
+                    <a asp-action="Roles" class="btn btn-primary">عودة</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section scripts
+{
+
+    <script>
+        var checkedItems = [];
+        debugger;
+        if ($("#Id").val() == "")
+        {
+            $("#applicationId").change(function (e) {
+                populateMenus($("#applicationId").val());
+            });
+
+            function populateMenus(applicationId) {
+                var dSource = new DevExpress.data.DataSource({
+                    store: new DevExpress.data.ODataStore({
+                        url: '@Url.Action("GetMenus", "Admin")/?applicationId=' + applicationId
+                    })
+                });
+
+                var treeView = $("#treeview").dxTreeView({
+                    dataSource: dSource,
+                    dataStructure: "plain",
+                    keyExpr: "id",
+                    displayExpr: "text",
+                    parentIdExpr: "MainMenu",
+                    hasItemsExpr: "IsGroup",
+                    virtualModeEnabled: false,
+                    width: 500,
+                    searchEnabled: true,
+                    showCheckBoxesMode: "normal",
+                    selectedExpr: 'selected'
+                });
+            };
+        } else {
+            var dSource = new DevExpress.data.DataSource({
+                store: new DevExpress.data.ODataStore({
+                    url: '@Url.Action("GetMenusSelected", "Admin")?roleId=' +
+                        '@Model.Id' +
+                        '&applicationId=' +
+        @Model.ApplicationId
+                })
+            });
+
+            var treeView = $("#treeview").dxTreeView({
+                dataSource: dSource,
+                dataStructure: "plain",
+                keyExpr: "id",
+                displayExpr: "text",
+                parentIdExpr: "MainMenu",
+                hasItemsExpr: "IsGroup",
+                virtualModeEnabled: false,
+                width: 500,
+                searchEnabled: true,
+                showCheckBoxesMode: "normal",
+                selectedExpr: 'selected'
+            });
+            $('#applicationId option:not(:selected)').attr('disabled', true);
+        }
+
+        function loopNode(data) {
+            debugger;
+            for (var i = 0; i < data.length; i++) {
+                if (isParent(data[i])) {
+                    if (checkedItems.includes(data[i].itemData.id)) {
+                        pushToArr(data[i].children);
+                    } else {
+                        if (data[i].itemData.selected == true || data[i].itemData.selected == undefined) {
+                            checkedItems.push(data[i].itemData.id);
+                        }
+                        pushToArr(data[i].children);
+                    }
+                }
+            }
+        }
+
+        function isParent(data) {
+            debugger;
+            if (data.children != null || data.children != undefined) {
+                return true;
+            } else {
+                return false;
+            }
+        }
+
+
+        function pushToArr(item) {
+            for (var i = 0; i < item.length; i++) {
+
+                if (isParent(item[i])) {
+                    if (checkedItems.includes(item[i].itemData.id)) {
+                        addToArray(item[i]);
+                        pushToArr(item[i].children);
+                    } else {
+                        if (item[i].itemData.selected == true || item[i].itemData.selected == undefined) {
+                            checkedItems.push(item[i].itemData.id);
+                        }
+                        pushToArr(item[i].children);
+                    }
+                }
+            }
+        }
+
+
+        function addToArray(item) {
+            for (var i = 0; i < item.children.length; i++) {
+
+                if (isParent(item.children[i])) {
+                    if (checkedItems.includes(item.children[i].key)) {
+
+                    } else {
+                        if (item.children[i].selected == true || item.children[i].selected == undefined) {
+                            checkedItems.push(item.children[i].key);
+                        }
+                    }
+                }
+            }
+        }
+
+        $('#submitRole').click(function(e) {
+            debugger;
+            var data = $("#treeview").dxTreeView("getNodes");
+            checkedItems = [];
+            loopNode(data);
+            $("#RoleType").val('menus');
+            $("#RoleValue").val('menus' + '#' + checkedItems);
+        });
+
+        //$('div')
+        //    .each(function(){ // loop through all matched elements
+        //        $(this).removeAttr("tabindex");
+        //    });
+    </script>
+}

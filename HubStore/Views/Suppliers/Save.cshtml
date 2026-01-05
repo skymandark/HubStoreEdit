@@ -1,0 +1,754 @@
+﻿@model CoreOne.HubStore.ViewModels.SupplierVM
+@{
+    Layout = null;
+}
+
+<style>
+    .ui-front {
+        z-index: 1500 !important;
+    }
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+</style>
+
+<form method="post" asp-controller="Suppliers" asp-action="Save" onsubmit="return SubmitSupplierForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <input type="hidden" asp-for="BaseId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+
+
+        <nav>
+            <div class="nav nav-tabs" id="nav-tab" role="tablist" style="margin-bottom:20px;">
+                <a class="nav-item nav-link active" id="nav-home-tab" data-toggle="tab" href="#nav-home" role="tab" aria-controls="nav-home" aria-selected="true">بيانات أساسية</a>
+            </div>
+        </nav>
+        <div class="tab-content" id="nav-tabContent">
+            <div class="tab-pane fade show active" id="nav-home" role="tabpanel" aria-labelledby="nav-home-tab">
+
+                <div class="form-row">
+                    <div class="form-group col-md-6">
+                        <label asp-for="Name_Arab" class="control-label  "></label>
+                        <input asp-for="Name_Arab" class="form-control" />
+                        <span asp-validation-for="Name_Arab" class="text-danger"></span>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label asp-for="Name_Eng" class="control-label  "></label>
+                        <input asp-for="Name_Eng" class="form-control" dir="ltr" />
+                        <span asp-validation-for="Name_Eng" class="text-danger"></span>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="CountryId" class="control-label  "></label>
+                            <div class="input-group">
+                                <select asp-for="CountryId" id="CountryIdSupplier" class="form-control" asp-items="Model.Countries"><option selected disabled value="">برجاء اختيار الدولة</option></select>
+                                <div class="input-group-append">
+                                    <span class="input-group-text" onclick="PopupCountryForm('/Countries/Save')"><i class="fas fa-plus"></i></span>
+                                    <span class="input-group-text" onclick="ReloadCountriesSupplier()"><i class="fas fa-spinner"></i></span>
+                                </div>
+                            </div>
+                            <span asp-validation-for="CountryId" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="CityId" class="control-label  "></label>
+                            <div class="input-group">
+                                <select asp-for="CityId" id="CityIdSupplier" class="form-control" asp-items="Model.Cities"><option selected disabled value="">برجاء اختيار المدينة</option></select>
+                                <div class="input-group-append" onclick="PopupCityForm('/Cities/Save')">
+                                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                </div>
+                            </div>
+                            <span asp-validation-for="CityId" class="text-danger"></span>
+                        </div>
+                        </div>
+                        <div class="col">
+                            <div class="form-group">
+                                <label asp-for="SupplierCategoryId" class="control-label  "></label>
+                                <div class="input-group">
+                                    <select asp-for="SupplierCategoryId" id="SupplierCategoryIdSupplier" class="form-control" asp-items="Model.SupplierCategories"><option selected disabled value="">برجاء اختيار نوع المورد</option></select>
+                                    <div class="input-group-append" onclick="PopupSupplierCategoriesForm('/SupplierCategories/Save')">
+                                        <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                    </div>
+                                </div>
+                                <span asp-validation-for="SupplierCategoryId" class="text-danger"></span>
+                            </div>
+                            @*<div class="form-group col-md-3">
+                                    <label asp-for="TradePolicyId" class="control-label  "></label>
+                                    <div class="input-group">
+                                        <select asp-for="TradePolicyId" id="TradePolicyIdSupplier" class="form-control" asp-items="Model.TradePolicies"><option selected disabled value="">برجاء اختيار محدد التعامل</option></select>
+                                        <div class="input-group-append" onclick="PopupTradePoliciesForm('/TradePolicies/Save')">
+                                            <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                        </div>
+                                    </div>
+                                    <span asp-validation-for="TradePolicyId" class="text-danger"></span>
+                                </div>*@
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label asp-for="Address" class="control-label  "></label>
+                            <input asp-for="Address" class="form-control" />
+                            <span asp-validation-for="Address" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label asp-for="PostalCode" class="control-label  "></label>
+                            <input asp-for="PostalCode" class="form-control" />
+                            <span asp-validation-for="PostalCode" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label asp-for="Phone" class="control-label  "></label>
+                            <input asp-for="Phone" class="form-control" />
+                            <span asp-validation-for="Phone" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label asp-for="Fax" class="control-label  "></label>
+                            <input asp-for="Fax" class="form-control" />
+                            <span asp-validation-for="Fax" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label asp-for="Periority" class="control-label  "></label>
+                            <input asp-for="Periority" class="form-control" />
+                            <span asp-validation-for="Periority" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-3">
+                            <label asp-for="Website" class="control-label  "></label>
+                            <input asp-for="Website" class="form-control" />
+                            <span asp-validation-for="Website" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label asp-for="Email" class="control-label  "></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group col-md-2">
+                            <label asp-for="EmployeeId" class="control-label  "></label>
+                            <input asp-for="EmployeeId" type="text" placeholder="بحث بالكود" class="form-control" />
+                            <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group col-md-4">
+                            <label asp-for="EmployeeName" class="control-label  "></label>
+                            <input asp-for="EmployeeName" placeholder="بحث بالاسم" class="form-control" />
+                            <span asp-validation-for="EmployeeName" class="text-danger"></span>
+                        </div>
+
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-md-2">
+                            <label asp-for="InternationalSupplier" class="control-label  "></label>
+                            <select asp-for="InternationalSupplier" class="form-control" asp-items="Model.InternationalSupplierSelect"><option selected value=""></option></select>
+                            <span asp-validation-for="InternationalSupplier" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label asp-for="SupplyPeriodDays" class="control-label  "></label>
+                            <input asp-for="SupplyPeriodDays" class="form-control" />
+                            <span asp-validation-for="SupplyPeriodDays" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label asp-for="ShipmentTypeId" class="control-label  "></label>
+                            <div class="input-group">
+                                <select asp-for="ShipmentTypeId" id="ShipmentTypeIdSupplier" class="form-control" asp-items="Model.ShipmentTypes"><option selected disabled value="">برجاء اختيار طريقة الشحن</option></select>
+                                <div class="input-group-append" onclick="PopupShippmentTypeForm('/ShippmentTypes/Save')">
+                                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                </div>
+                            </div>
+                            <span asp-validation-for="ShipmentTypeId" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label asp-for="CompanyPerson" class="control-label"></label>
+                            <input asp-for="CompanyPerson" class="form-control" />
+                            <span asp-validation-for="CompanyPerson" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col-md-1">
+                            <label asp-for="Blocked" class="control-label  "></label>
+                            <select asp-for="Blocked" class="form-control" asp-items="Model.BlockedSelect"></select>
+                            <span asp-validation-for="Blocked" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col">
+                            <label asp-for="CompanyBranchName" class="control-label"></label>
+                            <input asp-for="CompanyBranchName" class="form-control" />
+                            <span asp-validation-for="CompanyBranchName" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col">
+                            <label asp-for="ContactPersonTypeId" class="control-label  "></label>
+                            <select asp-for="ContactPersonTypeId" class="form-control" asp-items="Model.ContactPersonTypesList"><option selected disabled value="">--اختر نوع المسؤول--</option></select>
+                            <span asp-validation-for="ContactPersonTypeId" class="text-danger"></span>
+                        </div>
+                        <div class="form-group col">
+                            <label class="control-label">يخضع لنظام الدفعات المقدمة</label>
+                            <div class="input-group">
+                                <select asp-for="NoWithholdingTax" class="form-control" asp-items="Model.NoWithholdingTaxSelect">
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group col">
+                            <label asp-for="VatFileNo" class="control-label"></label>
+                            <input asp-for="VatFileNo" class="form-control" />
+                            <span asp-validation-for="VatFileNo" class="text-danger"></span>
+                        </div>
+                        <div class="col-3">
+                            <label asp-for="AccountId" class="control-label  "></label>
+                            <input type="text" autocomplete="off" asp-for="AccountId" class="form-control" />
+                            <span asp-validation-for="AccountId" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group" style="display: flex; justify-content: flex-end;margin-top:10px">
+            <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+            <input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" />
+            <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+        </div>
+</form>
+<script>
+    @*$(function () {
+        @if (Model != null)
+        {
+            if (Model.BaseId> 0)
+            {
+                if (Model.OnBehalf== true)
+                {
+                    @:$('#AccountIdDiv').removeClass("col-md-4");
+                    @:$('#AccountIdDiv').addClass("col-md-2");
+                    @:$('#OnBehalfAccountIdDiv').show();
+                }
+            }
+        }
+    });*@
+
+    $("#ClaimType").on("change", function () {
+        debugger;
+        var ClaimTypeVal = $("#ClaimType").val();
+        if (ClaimTypeVal == 1) {
+            $("#ClaimDaysCountDiv").css("display", "none");
+            $("#ClaimDaysCount").val(null);
+            $("#SupplierClaimDayDiv").css("display", "block");
+        }
+        else {
+            $("#ClaimDaysCountDiv").css("display", "block");
+            $("#SupplierClaimDayDiv").css("display", "none");
+               $("#SupplierClaimDay").val(null);
+        }
+
+    });
+
+
+    function ReloadCountriesSupplier() {
+        $.get('/Countries/GetDataByCountryId', function (response) {
+            $('#CountryIdSupplier').empty().append('<option selected disabled value="">برجاء اختيار الدولة</option>');
+            $.each(response.data, function (index, element) {
+                $('#CountryIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    function PopupCountryForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitCountryForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillCountryDropDowen();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCountryDropDowen(countryId) {
+        debugger;
+        var id = countryId;
+        $.get('/Countries/GetDataByCountryId/' + id + '', function (response) {
+            $('#CountryIdSupplier').empty().append('<option selected disabled value="">برجاء اختيار الدولة</option>');
+            $.each(response.data, function (index, element) {
+                $('#CountryIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#CityIdSupplier').empty().append('<option selected disabled value="">برجاء اختيار المدينة</option>');
+        });
+    }
+
+    function PopupCityForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitCityForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillCityDropDowen($('#CountryIdSupplier').val());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCityDropDowen(CountryId) {
+        var id = CountryId;
+        $.get('/Cities/GetDataByCountryId/' + id + '', function (response) {
+            $('#CityIdSupplier').empty().append('<option selected disabled value="">برجاء اختيار المدينة</option>');
+            $.each(response.data, function (index, element) {
+                $('#CityIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    $(function () {
+        $('#CountryIdSupplier').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/Cities/GetDataByCountryId/' + this.value + '', function (response) {
+                    $('#CityIdSupplier').empty().append('<option selected disabled value="">برجاء اختيار المدينة</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#CityIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+            $('#CityIdSupplier').empty()
+        });
+    });
+
+    function PopupSupplierCategoriesForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitSupplierCategoriesForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        $('body').removeClass('modal-open');
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillSupplierCategoryDropDowen();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillSupplierCategoryDropDowen() {
+        $.get('/SupplierCategories/GetDataJson', function (response) {
+            $('#SupplierCategoryIdSupplier').empty().append('<option selected value="">برجاء اختيار نوع المورد</option>');
+            $.each(response.data, function (index, element) {
+                $('#SupplierCategoryIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    function PopupTradePoliciesForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitTradePoliciesForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        $('body').removeClass('modal-open');
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillTradePolicDropDowen();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillTradePolicDropDowen() {
+        $.get('/TradePolicies/GetDataJson', function (response) {
+            $('#TradePolicyIdSupplier').empty().append('<option selected value="">برجاء اختيار محدد التعامل</option>');
+            $.each(response.data, function (index, element) {
+                $('#TradePolicyIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    function PopupCreditPaymentDefsForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitCreditPaymentDefsForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        $('body').removeClass('modal-open');
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillCreditPaymentDefDropDowen();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCreditPaymentDefDropDowen() {
+        $.get('/CreditPaymentDefs/GetDataJson', function (response) {
+            $('#CreditPaymentDefIdSupplier').empty().append('<option selected value="">برجاء اختيار طريقة الدفع</option>');
+            $.each(response.data, function (index, element) {
+                $('#CreditPaymentDefIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+        function PopupShippmentTypeForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitShippmentTypeForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function (data) {
+                        debugger;
+                        if (data.status) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                            FillShippmentTypeDropDowen();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function FillShippmentTypeDropDowen() {
+            $.get('/ShippmentTypes/GetData', function (response) {
+                $('#ShipmentTypeIdSupplier').empty().append('<option selected disabled value="">برجاء اختيار طريقة الشحن</option>');
+                $.each(response.data, function (index, element) {
+                    $('#ShipmentTypeIdSupplier').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                });
+            });
+    }
+
+    //$('#OnBehalf').change(function () {
+    //    if (this.value == 'true') {
+    //        $('#AccountIdDiv').removeClass("col-md-4");
+    //        $('#AccountIdDiv').addClass("col-md-2");
+    //        $('#OnBehalfAccountIdDiv').show();
+    //    } else {
+    //        $('#OnBehalfAccountId').val('');
+    //        $('#OnBehalfAccountIdDiv').hide();
+    //        $('#AccountIdDiv').removeClass("col-md-2");
+    //        $('#AccountIdDiv').addClass("col-md-4");
+    //    }
+    //})
+
+    //$('#OnBehalf').on('change',
+    //    function() {
+
+    //        if ($(this).val() == "false") {
+    //            $("#ShowMe1").hide();
+    //            $("#ShowMe2").hide();
+    //        } else if ($(this).val()  == "true") {
+    //            $("#ShowMe1").show();
+    //            $("#ShowMe2").show();
+    //        }
+
+    //    });
+
+
+    //$(document).on('keydown', '#AccountName', function (e) {
+    //    var idInput = $("#AccountId");
+    //    $("#AccountName").autocomplete({
+    //        source: function (request, response) {
+    //            $.get("/Suppliers/GetAccountNameAutoComplete/", { term: request.term }, response);
+    //            debugger;
+    //        },
+    //        minLength: 1,
+    //        select: function (event, ui) {
+    //            debugger;
+    //            $(idInput).val(ui.item.BaseId);
+    //        }
+    //    });
+    //});
+
+    //$(document).on('keydown', '#AccountId', function (e) {
+    //    var nameInput = $("#AccountName");
+    //    $("#AccountId").autocomplete({
+    //        source: function (request, response) {
+    //            debugger;
+    //            $.get("/Suppliers/GetAccountIdAutoComplete/", { term: request.term }, response);
+    //        },
+    //        minLength: 1,
+    //        select: function (event, ui) {
+    //            debugger;
+    //            $(nameInput).val(ui.item.NameArab);
+    //        }
+    //    });
+    //});
+
+
+
+
+
+    //$(document).on('keydown', '#OnBehalfAccountName', function (e) {
+    //    var idInput = $("#OnBehalfAccountId");
+    //    $("#OnBehalfAccountName").autocomplete({
+    //        source: function (request, response) {
+    //            $.get("/Suppliers/GetAccountNameAutoComplete/", { term: request.term }, response);
+    //            debugger;
+    //        },
+    //        minLength: 1,
+    //        select: function (event, ui) {
+    //            debugger;
+    //            $(idInput).val(ui.item.BaseId);
+    //        }
+    //    });
+    //});
+
+    //$(document).on('keydown', '#OnBehalfAccountId', function (e) {
+    //    var nameInput = $("#OnBehalfAccountName");
+    //    $("#OnBehalfAccountId").autocomplete({
+    //        source: function (request, response) {
+    //            debugger;
+    //            $.get("/Suppliers/GetAccountIdAutoComplete/", { term: request.term }, response);
+    //        },
+    //        minLength: 1,
+    //        select: function (event, ui) {
+    //            debugger;
+    //            $(nameInput).val(ui.item.NameArab);
+    //        }
+    //    });
+    //});
+
+
+
+    $(document).on('keydown', '#EmployeeName', function (e) {
+        var idInput = $("#EmployeeId");
+        $("#EmployeeName").autocomplete({
+            source: function (request, response) {
+                $.get("/Suppliers/GetEmployeeNameAutoComplete/", { term: request.term }, response);
+                debugger;
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(idInput).val(ui.item.BaseId);
+            }
+        });
+    });
+
+    $(document).on('keydown', '#EmployeeId', function (e) {
+        var nameInput = $("#EmployeeName");
+        $("#EmployeeId").autocomplete({
+            source: function (request, response) {
+                debugger;
+                $.get("/Suppliers/GetEmployeeIdAutoComplete/", { term: request.term }, response);
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(nameInput).val(ui.item.NameArab);
+            }
+        });
+    });
+
+
+</script>

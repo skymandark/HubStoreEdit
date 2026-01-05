@@ -1,0 +1,224 @@
+﻿@using Service.Extensions
+@model CoreOne.HubStore.ViewModels.SubItemVm ;
+
+@{
+    Layout = null;
+}
+
+<form method="post" asp-controller="SubItems" asp-action="Save" onsubmit="return SubmitSubItemForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+
+        <div class="form-group"  >
+            <label class="col-form-label" asp-for="SectionId"></label>
+            <div class="input-group">
+                <select class="form-control" onchange="FillMainItemDropDown(this.value)" asp-for="SectionId" asp-items="Model.SectionsList.ToSelectListItemSection(Model.SectionId)"><option selected disabled value="">--برجاء اختيار القسم الرئيسي--</option> </select>
+                <span class="text-danger " asp-validation-for="SectionId"></span>
+                <div class="input-group-append" onclick="PopupSectionForm('/Sections/Save')">
+                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group"  >
+            <label class="col-form-label  " asp-for="MainItemId"></label>
+            <div class="input-group">
+                <select class="form-control" asp-for="MainItemId" asp-items="Model.MainItemList.ToSelectListItemMainItem(Model.MainItemId)"><option selected disabled value="">--برجاء اختيار القسم الفرعى--</option></select>
+                <span class="text-danger " asp-validation-for="MainItemId"></span>
+                <div class="input-group-append" onclick="PopupSectionForm('/MainItems/Save')">
+                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                </div>
+            </div>
+        </div>
+
+
+        <div class="form-group"  >
+            <label class="col-form-label  " asp-for="SubItemName"></label>
+            <input class="form-control" asp-for="SubItemName" />
+            <span class="text-danger" asp-validation-for="SubItemName"  ></span>
+        </div>
+
+        <div class="form-group"  >
+            <label class="col-form-label  " asp-for="SubItemDescription"></label>
+            <textarea class="form-control" asp-for="SubItemDescription"></textarea>
+            <span class="text-danger" asp-validation-for="SubItemDescription"></span>
+        </div>
+
+        @*<div class="form-group"  >
+            <label class="col-form-label  " asp-for="Notes"></label>
+            <textarea class="form-control" asp-for="Notes"></textarea>
+            <span class="text-danger" asp-validation-for="Notes"></span>
+        </div>*@
+    </div>
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        @*<input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" />*@
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+    </div>
+</form>
+
+
+@*To Retrieve MainItem From Section*@
+
+
+<script type="text/javascript">
+
+   function PopupSectionForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitSectionForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.success) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        debugger;
+                        FillSectionDropDown();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+  
+    function FillSectionDropDown(sectionId) {
+        debugger;
+        var id = sectionId;
+        $.get('/SubItems/GetDataOfSectionId/' + id + '', function (response) {
+            $('#SubItem_SectionId').empty().append('<option>--برجاء اختيار القسم الرئيسي--</option>');
+            $.each(response.data, function (index, element) {
+                $('#SubItem_SectionId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#SubItem_MainItemId').empty().append('<option selected disabled value="">--برجاء اختيار القسم الفرعى--</option>');
+        });
+    }
+
+
+    function PopupMainItemForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitMainItemForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.success) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        debugger;
+                        FillMainItemDropDown($('#SectionId').val());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillMainItemDropDown(sectionId) {
+        debugger;
+        var id = sectionId;
+        $.get('/SubItems/GetDataBySectionId/' + id + '', function (response) {
+            $('#MainItemId').empty().append('<option>--برجاء اختيار القسم الفرعى--</option>');
+            $.each(response.data, function (index, element) {
+                $('#MainItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#SubItem_SubItemId').empty().append('<option selected disabled value="">--برجاء اختيار مجموعة الصنف--</option>');
+        });
+    }
+
+
+
+    $(function () {
+        $('#SubItem_SectionId').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/SubItems/GetDataBySectionId/' + this.value + '', function (response) {
+                    $('#SubItem_MainItemId').empty().append('<option selected disabled value="">--برجاء اختيار القسم الفرعى--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#SubItem_MainItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+        });
+    });
+
+
+    $(function () {
+        $('#SubItem_MainItemId').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/SubItems/GetDataByMainItemId/' + this.value + '', function (response) {
+                    $('#SubItem_SubItemId').empty().append('<option selected disabled value="">--برجاء اختيار مجموعة الصنف--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#SubItem_SubItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+        });
+    });
+</script>

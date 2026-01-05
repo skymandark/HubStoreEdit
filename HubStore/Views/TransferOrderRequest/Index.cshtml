@@ -1,0 +1,311 @@
+﻿@{
+    ViewBag.Title = "طلب شراء";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+
+
+<div id="TableContainer" style="margin-top:20px">
+    <div id="grid"></div>
+</div>
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "TransferOrderRequest")',
+                key:'RequestId'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupTransferOrderRequestForm(0) }
+                        }
+                    });
+                },
+                  stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "TransferOrderIndexDxDataGrid"
+                },
+                onFocusedCellChanged: function(e) {
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                columnAutoWidth: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                selection: {
+                    mode: "single"
+                },
+                columns: [
+                    { dataField: "RequestId", caption: "كود الطلب" },
+                    { dataField: "Reference", caption: "الكود المرجعي" },
+                    { dataField: "ToBranchName", caption: "الفرع المحول اليه" },
+                    { dataField: "FromBranchName", caption: "الفرع المحول منه" },
+                    { dataField: "ShipmentTypeName", caption: "الشحن" },
+                    { dataField: "EntryDate", caption: "تاريخ الادخال", visible: false,dataType: 'date',format: "dd/MM/yyyy" },
+                    { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "dd/MM/yyyy"},
+                    { dataField: "StepName", caption: "عند " },
+                    { dataField: "StatusName", caption: "الحالة" },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step == 29 && e.row.data.Status == 55;
+                                },
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step==29 && e.row.data.Status==55;
+                                },
+                                onClick: function (e) {
+                                    PopupTransferOrderRequestForm(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-edit",
+                                hint: "تعديل الكمية",
+                                visible: function (e) {
+                                    return e.row.data.Step == 29 &&
+                                        e.row.data.Status == 55 
+                                        // &&
+                                        // e.row.data.IsAdmin; // Assuming IsAdmin flag in data
+                                },
+                                onClick: function (e) {
+                                    ShowQuantityEditPopup(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+        function ShowQuantityEditPopup(requestId) {
+            var popupContent = $('<div/>');
+            var url = '@Url.Action("GetQuantityEditForm", "TransferOrderRequest")/' + requestId;
+
+            $.get(url)
+                .done(function (response) {
+                    popupContent.html(response);
+                    var box = bootbox.dialog({
+                        title: 'تعديل الكميات',
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: popupContent,
+                        onEscape: false
+                    });
+                    box.modal('show');
+                });
+        }
+        function PopupTransferOrderRequestForm(requestId) {
+
+            $.ajax({
+                url: '@Url.Action("CheckIfTempExist", "TransferOrderRequest")',
+                type: 'GET',
+                success: function(data) {
+                    var isExist = data.exist;
+                    if (isExist == true && requestId ==0) {
+                        $.confirm({
+                title: 'برجاء الانتباه',
+                content: 'هناك بيانات مؤقتة لم يتم حفظها</br>هل تريد استرجاعها ؟',
+                rtl: true,
+                buttons: {
+                    confirm: {
+                        text: 'نعم',
+                        btnClass: 'btn-blue',
+                        action: function () {
+                            var formDiv = $('<div/>');
+                            var url = '@Url.Action("Save", "TransferOrderRequest")/?id=0&fromTemp=1&doDelete=0';
+                            $.get(url)
+                                .done(function(response, result) {
+                                    formDiv.html(response);
+                                    var box = bootbox.dialog({
+                                        closeButton: false,
+                                        show: false,
+                                        locale: 'ar',
+                                        size: "extra-large",
+                                        message: formDiv,
+                                        onEscape: false
+                                    });
+                                    box.modal('show');
+                                });
+                        }
+                    },
+                    cancel: {
+                        text: 'لا',
+                        action: function () {
+                            var formDiv = $('<div/>');
+                            var url = '@Url.Action("Save", "TransferOrderRequest")/?id=0&fromTemp=1&doDelete=1';
+                            $.get(url)
+                                .done(function(response, result) {
+                                    formDiv.html(response);
+                                    var box = bootbox.dialog({
+                                        closeButton: false,
+                                        show: false,
+                                        locale: 'ar',
+                                        size: "extra-large",
+                                        message: formDiv,
+                                        onEscape: false
+                                    });
+                                    box.modal('show');
+                                });
+                        }
+                    }
+                }
+            });
+                    }
+                    else
+                    {
+                        var formDiv = $('<div/>');
+                        var reqId = requestId;
+
+                        var url = '@Url.Action("Save", "TransferOrderRequest")?id=' + reqId + '&fromTemp=0&doDelete=0';
+                        $.get(url)
+                            .done(function(response, result) {
+                                formDiv.html(response);
+                                var box = bootbox.dialog({
+                                    closeButton: false,
+                                    show: false,
+                                    locale: 'ar',
+                                    size: "extra-large",
+                                    message: formDiv,
+                                    onEscape: false
+                                });
+                                box.modal('show');
+                            });
+                    }
+                }
+            });
+
+        }
+
+        function SubmitTransferOrderForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف طلب الشراء",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "TransferOrderRequest")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'تهانينا',
+                                        text: data.message
+                                    });
+
+                                } else {
+                                    dataTable.refresh();
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

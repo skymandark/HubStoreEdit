@@ -1,0 +1,324 @@
+﻿@{
+    ViewBag.Title = "تكويد الدول";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div style="width:100%;margin:20px auto;" class="container-fluid">
+
+    <div id="grid"></div>
+</div>
+
+<div class="se-pre-con" id="loader" style="display:none">
+    <h2 style="margin-top:630px;margin-right:781px;color:#fff">برجاء الأنتظار جارى الحفظ </h2>
+</div>
+
+<div id="error" style="display:none">
+    <h2 style="margin-top:680px;margin-right:737px;color:#fff">لقد حدث خطأ الرجاء إعادة المحاولة</h2>
+</div>
+
+@section Scripts{
+
+    <script>
+        var dataTable;
+        $(function () {
+
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+            var country = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "Countries")'
+                //   // updateUrl: "@Url.Action("UpdateOrder", "Northwind")",
+                //   // insertUrl: "@Url.Action("InsertOrder", "Northwind")",
+                //   // deleteUrl: "@Url.Action("DeleteOrder", "Northwind")",
+
+                //    onBeforeSend: function(operation, ajaxSettings) {
+                //        // operation - any of "load", "update", "insert", "delete"
+                //        // ajaxSettings - http://api.jquery.com/jquery.ajax/
+                //    }
+            });
+
+
+            var dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: country
+                },
+                keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "countries"
+                    // allowExportSelectedData: true
+                },
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupCountryForm('@Url.Action("Save", "Countries")') }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "CountriesDxDataGrid"
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "Name_Arab", caption: "الاسم"},
+                    { dataField: "Name_Eng", caption: "الاسم بالانجليزية" },
+                    { dataField: "ZipCode", caption: "المفتاح البريدي" },
+                    { dataField: "ShortEngName", caption: "اختصار اسم الدولة بالانجليزية" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupCountryForm('@Url.Action("Save", "Countries")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+
+
+        });
+
+
+
+
+        @*var dataTable;
+        $(document).ready(function() {
+            debugger;
+            dataTable = $("#dataTable").DataTable({
+                "processing": true,
+                "serverSide": true,
+                "ajax": {
+                    "url": "/Countries/GetData/ @ViewBag.id",
+                    "type": "POST",
+                    "datatype": "json"
+                },
+                "columns": [
+                    { "data": "BaseId","autowidth": true },
+                    { "data": "Name_Arab","autowidth": true },
+                    { "data": "Name_Eng" ,"autowidth": true},
+                    { "data": "ZipCode" ,"autowidth": true},
+                    { "data": "ShortEngName" ,"autowidth": true},
+                    { "data": "Notes" ,"autowidth": true,"render": function (data, type, row) {
+                            if (data == null)
+                                data = '';
+                            return '<textarea style="resize:none" readonly>' + data + '</textarea>';
+                        }},
+                    {
+                        "data": "BaseId",
+                        "render": function(data) {
+                            return "<a class='btn btn-primary btn-sm' style='margin-left:5px' onclick=PopupCountryForm('@Url.Action("Save", "Countries")/" +data +"')><i class='fas fa-edit'></i> تعديل</a>";
+                        },
+                        "width": "50px"
+                    },
+                    {
+                        "data": "BaseId",
+                        "render": function(data) {
+                            return "<a class='btn btn-danger btn-sm' style='margin-left:5px' onclick=Delete(" +data +")><i class='fas fa-trash'></i> حذف</a>";
+                        },
+                        "width": "50px"
+                    }
+                ],
+                "language": {
+                    "emptyTable": "لا يوجد بيانات , اضغط  علي زر <b>إضافة</b>",
+                    "info": "عرض _START_ الى _END_ من _TOTAL_ نتيجة",
+                    "infoEmpty": "",
+                    "infoFiltered": "(نتائج بحث من اجمالي _MAX_ نتيجة)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "عرض _MENU_ نتائج ",
+                    "loadingRecords": "تحميل...",
+                    "search": "بحث: ",
+                    "zeroRecords": "لا توجد نتائج مطابقة للبحث",
+                    "paginate": {
+                        "first": "الأول",
+                        "last": "الأخير",
+                        "next": "التالي",
+                        "previous": "السابق"
+                    }
+                },
+                columnDefs: [
+                    { "className": "dt-center", "targets": "_all" }/* to center data on columns*/,
+                    {
+                        "targets": 'no-sort',
+                        "orderable": false
+                    }
+                ]
+            });
+        });*@
+
+
+        function PopupCountryForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitCountryForm(form) {
+            debugger;
+             // $("#loader").css("display","block");
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function (data) {
+                        debugger;
+                        if (data.status) {
+                           // $("#loader").css("display", "none");
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                            $('#grid').dxDataGrid('instance').refresh();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    },
+                     error: function() {
+                    //Handle the server errors using the approach from the previous example
+                            //Handle the server errors using the approach from the previous example
+                       $("#loader").css("display","none");
+                       $("#error").css("display","block");
+                }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف النوع",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function (result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Countries")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    //dataTable.ajax.reload();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                     $('#grid').dxDataGrid('instance').refresh();
+                                } else {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                     $('#grid').dxDataGrid('instance').refresh();
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

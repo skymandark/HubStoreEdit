@@ -1,0 +1,273 @@
+﻿@{
+    ViewBag.Title = "المستخدمين";
+    Layout = "_Layout";
+}
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+@section Scripts
+{
+    <script type="text/javascript">
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadUsers", "Admin")',
+                key: 'UserId'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() {
+                                window.location.href = '@Url.Action("UserProfile", "Admin")';
+                            }
+                        }
+                    });
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                "export": {
+                    enabled: true,
+                    fileName: "Users"
+                    // allowExportSelectedData: true
+                },
+                paging: { pageSize: 8 },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "UserSerial", caption: "م" ,sortOrder: "asc"},
+                    { dataField: "UserId", caption: "كود", visible: false },
+                    { dataField: "UserName", caption: "المستخدم" },
+                    { dataField: "Email", caption: "الايميل" },
+                    { dataField: "EmployeeId", caption: "كود الموظف" },
+                    { dataField: "PhoneNumber", caption: "موبايل" },
+                    { dataField: "Active", caption: "حساب نشط" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "حذف",
+                                onClick: function (e) {
+                                    debugger;
+                                    window.location.href = ('@Url.Action("UserDelete", "Admin")/' +
+                                        e.component.cellValue(e.row.rowIndex, "UserId"));
+                                }
+                            },
+                            {
+                                icon: "far fa-thumbs-up",
+                                hint: "موافقات",
+                                onClick: function (e) {
+                                    debugger;
+                                    var userId = e.component.cellValue(e.row.rowIndex, "UserId");
+                                    var userName = e.component.cellValue(e.row.rowIndex, "UserName");
+
+                                    window.location.href = ('@Url.Action("UserApprove", "Admin")?userId=' + userId +'&userName='+userName
+                                    );
+                                }
+                            },
+                            {
+                                icon: "fas fa-network-wired",
+                                hint: "فلاجات",
+                                onClick: function (e) {
+                                    debugger;
+                                    var userId = e.component.cellValue(e.row.rowIndex, "UserId");
+                                    var userName = e.component.cellValue(e.row.rowIndex, "UserName");
+
+                                    window.location.href = ('@Url.Action("UserFlag", "Admin")?userId=' + userId +'&userName='+userName
+                                        );
+                                }
+                            },
+                            ,
+                            {
+                                icon: "far fa-stop-circle",
+                                hint: "ايقاف",
+                                onClick: function (e) {
+                                    debugger;
+                                    var userId = e.component.cellValue(e.row.rowIndex, "UserId");
+                                    var userName = e.component.cellValue(e.row.rowIndex, "UserName");
+                                    block(userId,userName);
+                                },
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Active == true;
+                                },
+                            },
+                            ,
+                            {
+                                icon: "far fa-play-circle",
+                                hint: "تنشيط",
+                                onClick: function (e) {
+                                    debugger;
+                                    var userId = e.component.cellValue(e.row.rowIndex, "UserId");
+                                    var userName = e.component.cellValue(e.row.rowIndex, "UserName");
+                                   unBlock(userId,userName);
+                                },
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Active == false;
+                                },
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function (e) {
+                                    debugger;
+                                    window.location.href = ('@Url.Action("UserProfile", "Admin")/' +
+                                        e.component.cellValue(e.row.rowIndex, "UserId"));
+                                }
+                            }
+            ]
+        },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function block(userId , userName) {
+            $.confirm({
+                title: 'برجاء الانتباه',
+                content: '' +
+                    '<form action="" class="formName">' +
+                    '<div class="form-group">' +
+                    '<label>هل انت متأكد من ايقاف المستخدم ؟</label>' +
+                    '</div>' +
+                    '</form>',
+                buttons: {
+                    cancel: {
+                        text: 'انهاء'
+                        //close
+                    },
+                    formSubmit: {
+                        text: 'إيقاف',
+                        btnClass: 'btn-red',
+                        action: function () {
+                            debugger;
+                            $.ajax({
+                                type: "POST",
+                                url: "/Admin/BlockUser/",
+                                data: {
+                                    userId: userId
+                                },
+                                success: function (data) {
+                                    debugger;
+                                    if (data == true) {
+                                        $('#grid').dxDataGrid('instance').refresh();
+                                        var message = " تم إيقاف المستخدم " + userName + " بنجاح ";
+                                        toastr.success(message, 'تهانينا');
+                                    }
+                                    else {
+                                        toastr.warning('حدث خطأ أثناء الإيقاف', 'عفواً');
+                                        return false;
+                                    }
+                                },
+                                error: function () {
+                                    $.alert({
+                                        title: "عفواً",
+                                        content: "حدث خطأ اثناء الإيقاف"
+                                    });
+                                    return false;
+                                }
+                            });
+                        }
+                    }
+                }
+
+            });
+        }
+        function unBlock(userId, userName) {
+            $.confirm({
+                title: 'برجاء الانتباه',
+                content: '' +
+                    '<form action="" class="formName">' +
+                    '<div class="form-group">' +
+                    '<label>هل انت متأكد من إعادة تنشيط المستخدم ؟</label>' +
+                    '</div>' +
+                    '</form>',
+                buttons: {
+                    cancel: {
+                        text: 'انهاء'
+                        //close
+                    },
+                    formSubmit: {
+                        text: 'تنشيط',
+                        btnClass: 'btn-green',
+                        action: function () {
+                            debugger;
+                            $.ajax({
+                                type: "POST",
+                                url: "/Admin/UnBlockUser/",
+                                data: {
+                                    userId: userId
+                                },
+                                success: function (data) {
+                                    debugger;
+                                    if (data == true) {
+                                        $('#grid').dxDataGrid('instance').refresh();
+                                        var message = " تم إعادة تنشيط المستخدم " + userName + " بنجاح ";
+                                        toastr.success(message, 'تهانينا');
+                                    }
+                                    else {
+                                        toastr.warning('حدث خطأ أثناء التنشيط', 'عفواً');
+                                        return false;
+                                    }
+                                },
+                                error: function () {
+                                    $.alert({
+                                        title: "عفواً",
+                                        content: "حدث خطأ اثناء التنشيط"
+                                    });
+                                    return false;
+                                }
+                            });
+                        }
+                    }
+                }
+
+            });
+        }
+    </script>
+}
+

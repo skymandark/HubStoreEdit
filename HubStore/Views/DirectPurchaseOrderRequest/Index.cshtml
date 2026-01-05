@@ -1,0 +1,291 @@
+﻿@{
+    ViewBag.Title = "طلب شراء مباشر";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "DirectPurchaseOrderRequest")',
+                key:'RequestId'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupPurchaseOrderRequestForm(0) }
+                        }
+                    });
+                },
+                  stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "PurchaseOrderIndexDxDataGrid"
+                },
+                onFocusedCellChanged: function(e) {
+                    //rowData = e.row.data;
+                    //currentRowIndex = e.row.rowIndex;
+                    //debugger;
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                columnAutoWidth: true,
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                selection: {
+                    mode: "single"
+                },
+                columns: [
+                    { dataField: "RequestId", caption: "كود الطلب" },
+                    { dataField: "Reference", caption: "الكود المرجعي" },
+                    { dataField: "SupplierName", caption: "المورد" },
+                    { dataField: "SupplierId", caption: "كود المورد", visible: false },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "ShipmentTypeName", caption: "نوع الشحن", visible: false },
+                    { dataField: "EntryDate", caption: "تاريخ الادخال", visible: false,dataType: 'date',format: "dd/MM/yyyy" },
+                    { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "dd/MM/yyyy"},
+                    { dataField: "DeliveryDate", caption: "تاريخ التوصيل", dataType: 'date', format: "dd/MM/yyyy" },
+                    { dataField: "StepName", caption: "عند " },
+                    { dataField: "StatusName", caption: "الحالة" },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step == 1 && e.row.data.Status == 1;
+                                },
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step==1 && e.row.data.Status==1;
+                                },
+                                onClick: function (e) {
+                                    PopupPurchaseOrderRequestForm(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupPurchaseOrderRequestForm(requestId) {
+
+            $.ajax({
+                url: '@Url.Action("CheckIfTempExist", "DirectPurchaseOrderRequest")',
+                type: 'GET',
+                success: function(data) {
+                    var isExist = data.exist;
+                    if (isExist == true && requestId == 0) {
+                        $.confirm({
+                title: 'برجاء الانتباه',
+                content: 'هناك بيانات مؤقتة لم يتم حفظها</br>هل تريد استرجاعها ؟',
+                rtl: true,
+                buttons: {
+                    confirm: {
+                        text: 'نعم',
+                        btnClass: 'btn-blue',
+                        action: function () {
+                            var formDiv = $('<div/>');
+                            var url = '@Url.Action("Save", "DirectPurchaseOrderRequest")/?id=0&fromTemp=1&doDelete=0';
+                            $.get(url)
+                                .done(function(response, result) {
+                                    formDiv.html(response);
+                                    var box = bootbox.dialog({
+                                        closeButton: false,
+                                        show: false,
+                                        locale: 'ar',
+                                        size: "extra-large",
+                                        message: formDiv,
+                                        onEscape: false
+                                    });
+                                    box.modal('show');
+                                });
+                        }
+                    },
+                    cancel: {
+                        text: 'لا',
+                        action: function () {
+                            var formDiv = $('<div/>');
+                            var url = '@Url.Action("Save", "DirectPurchaseOrderRequest")/?id=0&fromTemp=1&doDelete=1';
+                            $.get(url)
+                                .done(function(response, result) {
+                                    formDiv.html(response);
+                                    var box = bootbox.dialog({
+                                        closeButton: false,
+                                        show: false,
+                                        locale: 'ar',
+                                        size: "extra-large",
+                                        message: formDiv,
+                                        onEscape: false
+                                    });
+                                    box.modal('show');
+                                });
+                        }
+                    }
+                }
+            });
+                    }
+                    else
+                    {
+                        var formDiv = $('<div/>');
+                        var reqId = requestId;
+
+                        var url = '@Url.Action("Save", "DirectPurchaseOrderRequest")?id=' + reqId + '&fromTemp=0&doDelete=0';
+                        $.get(url)
+                            .done(function(response, result) {
+                                formDiv.html(response);
+                                var box = bootbox.dialog({
+                                    closeButton: false,
+                                    show: false,
+                                    locale: 'ar',
+                                    size: "extra-large",
+                                    message: formDiv,
+                                    onEscape: false
+                                });
+                                box.modal('show');
+                            });
+                    }
+                }
+            });
+
+        }
+
+        function SubmitPurchaseOrderRequestForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف طلب الشراء",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "DirectPurchaseOrderRequest")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                } else {
+                                    dataTable.refresh();
+
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

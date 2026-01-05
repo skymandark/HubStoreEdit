@@ -1,0 +1,232 @@
+﻿@{
+    ViewBag.Title = "المصنعين";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+<div id="TableContainer" class=" k-rtl">
+    <div id="grid"></div>
+</div>
+
+@section Scripts{
+
+    <script>
+        var dataTable;
+
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var vendors = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "Vendors")'
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: vendors
+                },
+                keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    enabled: true,
+                    fileName: "vendors"
+                },
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function () { PopupVendorsForm('@Url.Action("Save", "Vendors")') }
+                        }
+                    });
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { filtering: true},
+                columnSelector: true,
+                columnAutoWidth: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "VendorDxDataGrid"
+                },
+                onRowUpdated: function(e) {
+                    debugger;
+                },
+                onEditingStart: function(e) {
+                    debugger;
+                },
+                onEditingEnd: function(e) {
+                    debugger;
+                },
+                onRowUpdating: function(e) {
+                    debugger;
+                },
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+
+                columns: [
+                    { dataField: "BaseId", caption: "كود" },
+                    { dataField: "NameArab", caption: "الإسم بالعربى" },
+                    { dataField: "NameEng", caption: "الإسم بالإنجليزية" },
+                    { dataField: "VendorCode", caption: "كود المصنع" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupVendorsForm('@Url.Action("Save", "Vendors")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                            ]
+                    }
+                ]
+             }).dxDataGrid("instance");
+        });
+
+        function PopupVendorsForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                        //,title: "تكويد أصناف"
+                    });
+                    box.modal('show');
+                });
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف الصنف",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Vendors")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    $('.modal').slice(-1).remove();
+                                    $('.modal-backdrop').slice(-1).remove();
+                                    $('body').removeClass('modal-open');
+                                    dataTable.refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                }
+                                else {
+                                    $('.modal').slice(-1).remove();
+                                    $('.modal-backdrop').slice(-1).remove();
+                                    $('body').removeClass('modal-open');
+                                    dataTable.refresh();
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+
+
+        function SubmitVendorForm(form) {
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function (data) {
+                        debugger;
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+
+                        }
+                        else {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+    </script>
+}

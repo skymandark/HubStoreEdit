@@ -1,0 +1,66 @@
+﻿@model CoreOne.HubStore.ViewModels.SectionTypeVm
+@{
+    Layout = null;
+}
+<form method="post" asp-controller="SectionTypes" asp-action="Save" onsubmit="return SubmitSectionTypeForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        @if (Model.BaseId == 0)
+        {
+            <h3 class="text-center">إضافة نوع قسم جديد</h3>
+        }
+        else
+        {
+            <h3 class="text-center"> تعديل بيانات نوع القسم : @Model.NameArab</h3>
+        }
+        <hr />
+        <input type="hidden" asp-for="BaseId" />
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label asp-for="NameArab" class="control-label "></label>
+                <input asp-for="NameArab" class="form-control" />
+                <span asp-validation-for="NameArab" class="text-danger"></span>
+            </div>
+            <div class="form-group col-md-6">
+                <label asp-for="NameEng" class="control-label  "></label>
+                <input asp-for="NameEng" class="form-control" dir="ltr" />
+                <span asp-validation-for="NameEng" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        @if(Model.BaseId ==0) {
+        <input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" id="clearData" />
+        }
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+    </div>
+
+</form>
+<script>
+    function PopupSectionTypeForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    $("#clearData").on("click", function () {
+
+        debugger;
+        $("#NameArab").val("");
+        $("#NameEng").val("");
+        
+    });
+
+</script>

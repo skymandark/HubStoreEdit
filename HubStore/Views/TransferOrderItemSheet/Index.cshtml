@@ -1,0 +1,203 @@
+@model HubStore.VM.TransferOrderItemSheetVm;
+@{
+    ViewBag.Title = "رصيد الأصناف في طلبات التحويل";
+}
+@if (Model.BranchId == null)
+{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+else
+{
+    Layout = null;
+}
+
+<div dir="rtl">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;" id="transferOrderItemSheetDiv">
+        <div class="" style="margin-top: 8px;">
+            <div class="border border-info border-3" style="padding:20px;">
+
+                <div class="row">
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label class="col-form-label  ">كود المخزن</label>
+                            <input id="BranchId" name="BranchId" asp-for="BranchId" type="text" class="form-control" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="form-group">
+                            <label class="col-form-label  ">اسم المخزن</label>
+                            <input id="BranchName" name="BranchName" asp-for="BranchName" type="text" class="form-control" autocomplete="off" onkeydown="getBranchName()" />
+                        </div>
+                    </div>
+
+                    <div class="col-1">
+                        <div class="form-group">
+                            <input class="btn btn-success" style="margin-top:38px" id="getSheet" type="submit" value="عرض" onClick="getData()" />
+                        </div>
+                    </div>
+
+                    <div class="col-1">
+                        <div class="form-group">
+                            <input class="btn btn-primary" style="display:none;margin-top:38px" id="Print1" type="submit" value="طباعة" />
+                        </div>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="TableContainer">
+        <div id="transferOrderItemGrid"></div>
+    </div>
+
+    @if (Model.BranchId != null)
+    {
+        <div class="form-group row" style="display: flex; justify-content: flex-end; margin-top: 3px; margin-left: 10px;" dir="rtl">
+            <input class="btn btn-primary" style="margin-right: 10px;" type="button" value="طباعة" id="Print2" />
+            <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="خروج" />
+        </div>
+    }
+
+</div>
+<script>
+
+
+    var DataGrid;
+    function getData() {
+
+        $("#Print1").show();
+
+        var branchId = $("#BranchId").val();
+        if (branchId == "") {
+            $("#branchIdValidation").text("ادخل كود المخزن");
+        } else {
+
+            DataGrid = $("#transferOrderItemGrid").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("GetPendingTransfers", "TransferOrderItemSheet")',
+                    loadParams: { branchId: branchId }
+                }),
+
+
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                allowColumnResizing: true,
+                columnResizingMode: "nextColumn",
+                "export": {
+                    enabled: JSON.parse(('@Model.UserCanDoDto.ExportExcel').toLowerCase()),
+                    fileName: "TransferOrderItemSheet"
+                },
+                selection: {
+                    mode: "single"
+                },
+                filterRow: { visible: true },
+                columnAutoWidth: true,
+                headerFilter: { visible: true },
+                columnSelector: true,
+                sorting: {
+                    mode: "none"
+                },
+                height: 700,
+                paging: { pageSize:8 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                columns: [
+                    { dataField: "ItemId", caption: "كود الصنف"},
+                    { dataField: "ItemName", caption: "اسم الصنف"},
+                    { dataField: "TransferQty", caption: "الكمية المطلوبة للتحويل" }
+
+                ]
+            });
+
+
+        }
+
+
+    }
+
+
+    $("#Print1").on("click",
+        function() {
+            printMyData();
+        });
+    $("#Print2").on("click",
+        function() {
+            printMyData();
+        });
+
+    function printMyData() {
+        var branchId = $("#BranchId").val();
+        $.ajax({
+            type: "POST",
+            url: "/TransferOrderItemSheet/GetPendingTransfers/",
+            data: { branchId : branchId },
+            success: function (result) {
+                $('#TableContainer').append('<div id="partialViewContainer"></div>');
+
+                var par = $('#partialViewContainer').html(result);
+
+                var formDiv = $('<div/>');
+                if (formDiv.empty()) {
+                    formDiv.html(par);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+
+                }
+
+            }
+
+        });
+    }
+
+
+
+    $(document).on('keydown', '#BranchName', function (e) {
+        var idInput = $("#BranchId");
+        $("#BranchName").autocomplete({
+            source: function (request, response) {
+                $.get("/TransferOrderItemSheet/GetBranchName/", { term: request.term }, response);
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                $(idInput).val(ui.item.BranchId);
+            }
+        });
+
+    });
+
+    $(document).on('keydown', '#BranchId', function (e) {
+        var nameInput = $("#BranchName");
+        $("#BranchId").autocomplete({
+            source: function (request, response) {
+                $.get("/TransferOrderItemSheet/GetBranchId/", { term: request.term }, response);
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                $(nameInput).val(ui.item.BranchName);
+            }
+        });
+    });
+
+
+    $('div')
+        .each(function(){ // loop through all matched elements
+            $(this).removeAttr("tabindex");
+        });
+</script>

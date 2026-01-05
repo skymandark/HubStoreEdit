@@ -1,0 +1,413 @@
+﻿@model CoreOne.HubStore.ViewModels.ClientClaimReportVm;
+@{
+    ViewData["Title"] = "مطالبة المورد";
+}
+
+@{
+    Layout = null;
+}
+
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .table1 th, .table1 tr, .table1 td {
+        border: 2px solid #464646;
+        border-collapse: collapse;
+    }
+
+    table td input[type="text"] {
+        border: none;
+        background: transparent;
+        color: #000;
+    }
+
+    table td input[readOnly] {
+        background-color: #ffffff !important;
+    }
+
+    .center {
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+        width: 50%;
+    }
+</style>
+
+<div id="showMyTable">
+    <table id="mainTable" style="width: 100%;">
+        @if (Model.ShowCompanyInfo)
+        {
+            <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+
+                <tr>
+                    <td class="text-center" style="width: 33.33%;">
+                        <span>@Model.CompanyNameArab</span>
+                        <br />
+                        <span>@Model.CompanyDescAr</span>
+                    </td>
+                    <td style="width: 33.33%;">
+                        <img src="~/img/logo.png" alt="Logo" style="display: block; width: 100%; height: 100%;" />
+                    </td>
+                    <td class="text-center" style="width: 33.33%;">
+                        <span>@Model.CompanyNameEng</span>
+                        <br />
+                        <span>@Model.CompanyDescEng</span>
+                    </td>
+                </tr>
+            </table>
+        }
+
+        <table class="table1 table table-bordered" dir="rtl" style="width: 100%;">
+            <tr>
+                <td class="text-center">ك العميل: @Model.ClientId</td>
+                <td class="text-center"> الاسم : @Model.ClientName</td>
+                <td class="text-center">مطالبة شهر : @Model.DocDate.Month/@Model.DocDate.Year</td>
+                <td class="text-center">م المبيعات : @Model.SellEmployee</td>
+            </tr>
+        </table>
+
+        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%;">
+
+            <tr>
+                <td style="width: 50%;">
+                    <table class="table1 table table-bordered" style="width: 100%;">
+                        <tr>
+                            <td>
+                                تاريخ المستند : @Model.DocDate.ToString("dd/MM/yyyy")
+                            </td>
+
+                        </tr>
+                        <tr>
+                            <td>
+                                المخزن : @Model.BranchName
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </td>
+
+                <td style="width: 50%;">
+                    <table class="table1 table table-bordered" style="width: 100%;">
+                        <tr>
+                            <td>
+                                مطالبة رقم : @Model.BaseId
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                عن طلبات بيع : ( @Model.SellOrderIdString )
+                            </td>
+                        </tr>
+                    </table>
+
+                </td>
+            </tr>
+        </table>
+
+        <table dir="rtl" class="table1 table table-bordered" id="invoiceTable" style="width: 100%;">
+            <th colspan="6">فواتير العميل</th>
+            <tr>
+                <td>أمر الشراء</td>
+                <td>رقم الفاتورة</td>
+                <td>المخزن</td>
+                <td>الرقم المرجعي</td>
+                <td>عدد الأصناف</td>
+                <td>القيمة</td>
+            </tr>
+            <tbody id="MyReturnDetail">
+                @if (Model != null)
+                {
+                    if (Model.InvoiceClientClaimVm != null)
+                    {
+                        for (int i = 0; i < Model.InvoiceClientClaimVm.Count(); i++)
+                        {
+                            <tr>
+                                <td>
+                                    @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].SellOrderId, Model.InvoiceClientClaimVm[i].SellOrderId.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1" })
+                                </td>
+                                <td>
+                                    @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].InvoiceId, Model.InvoiceClientClaimVm[i].InvoiceId.ToString(), new { @class = "form-control invoiceIdToCollect", @readonly = "readonly", size = "1" })
+                                </td>
+                                <td>
+                                    @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].BranchName, Model.InvoiceClientClaimVm[i].BranchName.ToString(), new { @class = "form-control", @readonly = "readonly", size = "1" })
+                                </td>
+                                @if (Model.InvoiceClientClaimVm[i].Reference == null)
+                                {
+                                    <td>
+                                        <input type="text" readonly="readonly" class="form-control" autocomplete="off" asp-for="InvoiceClientClaimVm[i].Reference" />
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td>
+                                        @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].Reference, Model.InvoiceClientClaimVm[i].Reference.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1" })
+                                    </td>
+                                }
+
+                                <td>
+                                    @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].ItemCount, Model.InvoiceClientClaimVm[i].ItemCount.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1" })
+                                </td>
+                                <td>
+                                    @Html.TextBoxFor(model => model.InvoiceClientClaimVm[i].TotalValue, Model.InvoiceClientClaimVm[i].TotalValue.ToString(), new { @class = "form-control invoicePrice", @readonly = "readonly", size = "1" })
+                                </td>
+                            </tr>
+                        }
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5">
+                        <span style="display: inline-block;">إجمالي الفواتير</span>
+                    </td>
+                    <td dir="ltr">
+                        <input class="form-control" asp-for="InvoiceTotal" id="invoiceTotal" type="text" readonly="readonly" size="1" dir="rtl" />
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <table dir="rtl" class="table1 table table-bordered" id="returnTable" style="width: 100%;">
+            <th colspan="6"> مرتجعات العميل</th>
+            <tr>
+                <td>أمر البيع</td>
+                <td>رقم المرتجع</td>
+                <td>المخزن</td>
+                <td>الرقم المرجعي</td>
+                <td>عدد الأصناف</td>
+                <td>القيمة</td>
+            </tr>
+
+            <tbody id="MyReturnDetail">
+                @if (Model != null)
+                {
+                    if (Model.ReturnClientClaimVm != null)
+                    {
+                        for (int i = 0; i < Model.ReturnClientClaimVm.Count(); i++)
+                        {
+                            <tr>
+                                <td>
+                                    @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].SellOrderId, Model.ReturnClientClaimVm[i].SellOrderId.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1" })
+                                </td>
+                                <td>
+                                    @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].ReturnId, Model.ReturnClientClaimVm[i].ReturnId.ToString(), new { @class = "form-control returnIdToCollect", @readonly = "readonly", size = "1" })
+                                </td>
+                                <td>
+                                    @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].BranchName, Model.ReturnClientClaimVm[i].BranchName.ToString(), new { @class = "form-control", @readonly = "readonly", size = "1" })
+                                </td>
+                                @if (Model.ReturnClientClaimVm[i].Reference == null)
+                                {
+                                    <td>
+                                        <input type="text" readonly="readonly" class="form-control" autocomplete="off" asp-for="ReturnClientClaimVm[i].Reference" />
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td>
+                                        @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].Reference, Model.ReturnClientClaimVm[i].Reference.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1" })
+                                    </td>
+                                }
+                                <td>
+                                    @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].ItemCount, Model.ReturnClientClaimVm[i].ItemCount.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1" })
+                                </td>
+                                <td>
+                                    @Html.TextBoxFor(model => model.ReturnClientClaimVm[i].TotalValue, Model.ReturnClientClaimVm[i].TotalValue.ToString(), new { @class = "form-control returnPrice", @readonly = "readonly", size = "1" })
+                                </td>
+                            </tr>
+                        }
+                    }
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5">
+                        <span style="display: inline-block;">إجمالي المرتجعات</span>
+                    </td>
+                    <td dir="ltr">
+                        <input class="form-control" asp-for="ReturnTotal" id="returnTotal" type="text" readonly="readonly" size="1" dir="rtl" />
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <table dir="rtl" class="table1 table table-bordered" id="otherTable" style="width: 100%;">
+            <th colspan="2">أخري</th>
+            @if (Model.ClientClaimContents != null)
+            {
+                @for (int i = 0; i < Model.ClientClaimContents.Count(); i++)
+                {
+                    <tr>
+                        <td dir="ltr">
+                            @Model.ClientClaimContents[i].NameArab
+
+                            @Html.TextBoxFor(model => model.ClientClaimContents[i].NameArab, Model.ClientClaimContents[i].NameArab.ToString(), new { @class = "form-control mySerial", @readonly = "readonly", size = "1", style = "display: none;" })
+                        </td>
+                        <td id="myEditTd" class="myEditTd" oncopy="return false" oncut="return false" onpaste="return false">
+
+
+                            @Html.TextBoxFor(model => model.ClientClaimContents[i].DefaultValue, new { @class = "form-control contentTotal", size = "1", @autocomplete = "off" })
+
+                            @Html.TextBoxFor(model => model.ClientClaimContents[i].BaseId, new { @class = "form-control mySerial", @readonly = "readonly", size = "1", style = "display: none;" })
+
+                        </td>
+                    </tr>
+
+
+
+                }
+
+
+                <tr>
+
+                    <td dir="ltr">
+                        <text>مراقب المخزون</text>
+                    </td>
+                    <td>
+                    </td>
+                </tr>
+
+
+                <tr>
+
+                    <td dir="ltr">
+                        <text>مسئول المشتريات</text>
+                    </td>
+                    <td>
+                    </td>
+                </tr>
+
+                <tr>
+
+                    <td dir="ltr">
+                        <text>مدير المشتريات</text>
+                    </td>
+                    <td>
+                    </td>
+                </tr>
+                <tr>
+
+                    <td dir="ltr">
+                        <text>مدير سلسلة الأمداد</text>
+                    </td>
+                    <td>
+                    </td>
+                </tr>
+
+
+
+            }
+            <tfoot>
+                <tr>
+                    <td>
+                        <span style="display: inline-block;">إجمالي الخصومات</span>
+                    </td>
+                    <td dir="ltr">
+                        <input class="form-control" asp-for="DeductionTotal" id="calcContentTotal" type="text" readonly="readonly" dir="rtl" size="1" />
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <span style="display: inline-block;">الصافي بعد الخصومات</span>
+                    </td>
+                    <td dir="ltr">
+                        <input class="form-control" asp-for="TotalAfterDeduction" id="calcFinalValue" type="text" readonly="readonly" dir="rtl" size="1" />
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+        <table class="table1 table table-bordered" id="HeaderTable" style="width: 100%; margin-top: 10px; display: none;" dir="rtl">
+            <tr>
+                <td>
+                    توقيع أول
+                </td>
+                <td>
+                    توقيع ثاني
+                </td>
+            </tr>
+        </table>
+        @if (Model.ShowCompanyInfo)
+        {
+            <div style="position: fixed; bottom: 0;">
+                <hr style="margin: 20px; border: solid #c9c7c7 1px;" />
+                <tfoot>
+                    <tr class="text-Center">
+                        <td class="text-Center">
+                            <span>@Model.CompanyTelephone</span> ــ <span>@Model.CompanyEmail</span> ــ <span dir="rtl">@Model.CompanyAddress</span>
+                        </td>
+                    </tr>
+                </tfoot>
+            </div>
+        }
+    </table>
+</div>
+
+
+<div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px" dir="rtl">
+    <input class="btn btn-success" id="btnPrint" style="margin-right: 10px;" type="button" value="طباعة" />
+    <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="انهاء" />
+</div>
+
+
+<script type="text/javascript">
+
+    $(document).ready(function () {
+
+        $("#btnPrint").on('click',
+            function () {
+                debugger;
+                createPDF();
+            });
+    });
+
+    function createPDF() {
+        var sTable = document.getElementById('showMyTable').innerHTML;
+        var style = "<style>";
+        style = style + "table {width: 100%;font: 15px Calibri; direction: rtl; }";
+        style = style + "table, th, td {border: solid 1px #DDD; border-collapse: collapse;";
+        style = style + "padding: 2px 3px;text-align: center;}";
+        style = style + ".NonPrintable { display: none; }";
+        style = style + ".form-control{ border:0;padding:0;overflow:visible;width:140px;text-align: center; }";
+        style = style + "</style>";
+
+        // CREATE A WINDOW OBJECT.
+        var win = window.open('', '', 'height=1200,width=1900');
+
+        win.document.write('<html><head>');
+        win.document.write('<title>@DateTime.Now.ToShortTimeString()</title>');   // <title> FOR PDF HEADER.
+        win.document.write(style);          // ADD STYLE INSIDE THE HEAD TAG.
+        win.document.write('</head>');
+        win.document.write('<body>');
+        //win.document.write('<img src="/assets/img/PioneersSecurityLogo.jpg" alt="Logo" style="width:180px;height:48px;">');
+        win.document.write(sTable);         // THE TABLE CONTENTS INSIDE THE BODY TAG.
+        win.document.write('</body></html>');
+        win.document.close(); 	// CLOSE THE CURRENT WINDOW.
+
+        win.print();    // PRINT THE CONTENTS.
+        win.close();
+
+    }
+</script>

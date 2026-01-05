@@ -1,0 +1,259 @@
+﻿@model CoreOne.HubStore.Dtos.UserDetail.UserApproveDto
+
+
+@{
+    ViewBag.Title = "موافقات المستخدم";
+    Layout = "_Layout";
+}
+<link href="~/lib/dx/css/bootstrap-select.css" rel="stylesheet" />
+<link href="~/lib/jquery-confirm/dist/jquery-confirm.min.css" rel="stylesheet" />
+
+<style>
+    .bootstrap-select > .dropdown-toggle.bs-placeholder, .bootstrap-select > .dropdown-toggle.bs-placeholder:hover, .bootstrap-select > .dropdown-toggle.bs-placeholder:focus, .bootstrap-select > .dropdown-toggle.bs-placeholder:active {
+        border: 1px solid #333;
+        margin-right: 8px;
+    }
+</style>
+<form id="user-claims-form" asp-controller="Admin" asp-action="UserFlag" Method="post">
+    <div class="row">
+        <div class="col-md-12">
+            <!--Hidden -->
+            <div class="card mt-3">
+                <h5 class="card-header text-center">تحديث موافقات المستخدم</h5>
+                <div class="card-body">
+
+                    <div id="treeGrid">
+                        <div class="form-group row" style="direction:rtl">
+                            <label style="margin-left: 24px;"><strong>المستخدم</strong></label>
+                            <div class="col-sm-5" style=" margin-right: -15px;">
+                                <input asp-for="UserId" hidden />
+                                <input asp-for="UserName" class="form-control" type="text" readonly />
+                            </div>
+                        </div>
+
+                        <div id="approves" class="form-group row" style="margin-top: 5px;direction:rtl">
+                            <label>
+                                <strong>الموافقات</strong>
+                            </label>
+
+                            <div class="col-sm-5" style=" margin-right: 0px;">
+                                <select id="approve" style="border: 1px solid #000;" asp-items="@(new SelectList(Model.Approves,"Id","ApproveName"))" class="form-control selectpicker" multiple title="--اختر الموافقة--">
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--Button-->
+                    <div class="form-group row">
+                        <div class="col-sm-6">
+                            <button style="margin-top: 37px; margin-right: 10px; float: left" type="button" id="redirectToUsers" class="btn btn-outline-primary">عودة لقائمة المستخدمين</button>
+                            <button style="margin-top: 37px; margin-right: 10px; float: left" type="button" id="redirectToCurrentUser" class="btn btn-outline-primary">تعديل المستخدم</button>
+                        </div>
+                        <div class="col-sm-3"></div>
+                        <div class="col-sm-3">
+                            <button type="button" style="margin-top:37px;float:right" id="addApproves" class="btn btn-success">إضافة الموافقات</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mt-3">
+            <h5 class="card-header text-center">موافقات المستخدم الحالية</h5>
+            <div id="ApprovesGrid"></div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/lib/dx/js/bootstrap-select.js"></script>
+    <script src="~/lib/jquery-confirm/dist/jquery-confirm.min.js"></script>
+    <script>
+        readUserApproves($("#UserId").val());
+
+        function GetApproves(userId) {
+            debugger;
+            $('.selectpicker').selectpicker();
+            $('.selectpicker').empty();
+            $.get('/Admin/ReadApproves/?userId=' + userId,
+                function (response) {
+                    $.each(response.data,
+                        function (index, element) {
+                            debugger;
+                            $('#approve').append('<option value=' + element.Id + '>' + element.ApproveName + '</option>');
+                        });
+
+                    $('.selectpicker').selectpicker('refresh');
+                });
+        }
+
+        var dataTable;
+        $("#addApproves").click(function (e) {
+            e.preventDefault();
+            debugger;
+            var approvesArr = [];
+            var approveVal = $("#approve :selected").map(function (i, el) { return $(el).val() });
+            for (var i = 0; i < approveVal.length; i++) {
+                approvesArr.push(approveVal[i]);
+            }
+            var approves = JSON.stringify(approvesArr);
+
+            $.ajax({
+                type: "POST",
+                url: "/Admin/SaveUserApprove/",
+                data: {
+                    userId: $("#UserId").val(),
+                    approves: approves
+                },
+                success: function (response) {
+                    if (response == true) {
+                        GetApproves($("#UserId").val() );
+                        $('#ApprovesGrid').dxDataGrid('instance').refresh();
+                        toastr.success('تم إضافة الموافقات للموظف بنجاح', 'تهانينا');
+                    } else {
+                        toastr.warning('حدث خطأ أثناء الإضافة', 'عفواً');
+                    }
+                }
+            });
+        });
+
+
+        function readUserApproves(userId) {
+            var client = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadUserApproves", "Admin")',
+                loadParams: { userId: userId}
+            });
+
+            dataTable = $("#ApprovesGrid").dxDataGrid({
+                dataSource: {
+                    store: client
+                },
+                keyExpr: "id",
+                wordWrapEnabled: false,
+                showBorders: true,
+                rtlEnabled: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnAutoWidth: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columns: [
+                    { dataField: "Id", caption: "كود الموافقة", sortOrder: "asc"},
+                    { dataField: "StepId", caption: "StepId", sortOrder: "asc", visible: false},
+                    { dataField: "UserId", caption: "UserId" , visible:false},
+                    { dataField: "ApproveName", caption: "الموافقة"},
+                    { dataField: "TableName", caption: "الجدول" },
+                    { dataField: "SystemName", caption: "النظام" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fa fa-trash",
+                                hint: "حذف",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "UserId"), e.component.cellValue(e.row.rowIndex, "StepId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+        }
+
+        function Delete(userId, approveId) {
+                $.confirm({
+                        title: 'عفواً',
+                        content: '' +
+                            '<form action="" class="formName">' +
+                            '<div class="form-group">' +
+                            '<label>هل أنت متأكد من حذف هذه الموافقة ؟</label>' +
+                            '</div>' +
+                            '</form>',
+                        buttons: {
+                            cancel: {
+                                text: 'انهاء'
+                                //close
+                            },
+                            formSubmit: {
+                                text: 'حذف',
+                                btnClass: 'btn-red',
+                                action: function () {
+                                    debugger;
+                                  $.ajax({
+                                            type: "POST",
+                                            url: "/Admin/UserApprovesDelete/",
+                                             data: {
+                                                userId: userId,
+                                                 approveId: approveId
+                                            },
+                                             success: function (data) {
+                                                debugger;
+                                                 if (data.success == true) {
+                                                     GetApproves($("#UserId").val());
+                                                     $('#ApprovesGrid').dxDataGrid('instance').refresh();
+                                                     toastr.success('تم حذف الموافقة بنجاح', 'تهانينا');
+                                                }
+                                                 else {
+                                                     toastr.warning('حدث خطأ أثناء الحذف', 'عفواً');
+                                                    return false;
+                                                }
+                                            },
+                                            error: function () {
+                                                 $.alert({
+                                                title: "عفوا",
+                                                content: "حدث خطأ اثناء الحذف"
+                                            });
+                                                return false;
+                                            }
+                                          });
+                                }
+                            }
+                        }
+
+                    });
+        }
+
+        var checkedItems = [];
+
+        $("#redirectToCurrentUser").click(function (e) {
+          window.location.href = ('@Url.Action("UserProfile", "Admin")/'+ $("#UserId").val());
+        });
+
+        $("#redirectToUsers").click(function (e) {
+          window.location.href = ('@Url.Action("Users", "Admin")');
+        });
+
+    </script>
+}

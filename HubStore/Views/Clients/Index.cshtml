@@ -1,0 +1,257 @@
+﻿@{
+    ViewData["Title"] = "العملاء";
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div id="grid"></div>
+
+@section Scripts{
+
+    <script>
+
+        var dataTable;
+        $(function () {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var client = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "Clients")'
+            });
+
+
+
+            var dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: client
+                },
+                keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "client"
+                    // allowExportSelectedData: true
+                },
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() {
+                                PopupClientsForm('@Url.Action("Save", "Clients")');
+                            }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "clientDxDataGrid"
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "NameArab", caption: "الاسم" },
+                    { dataField: "NameEng", caption: "الاسم بالانجليزية"},
+                    //{ dataField: "DealerName", caption: "جهة التعامل" },
+                    { dataField: "DistrictName", caption: "المنطقة", visible: false },
+                    { dataField: "AccountId", caption: "كود الحساب", visible: false },
+                    { dataField: "AddressArab", caption: "العنوان بالعربية", visible: false },
+                    { dataField: "AddressEng", caption: "العنوان بالانجليزية", visible: false },
+                    { dataField: "ClientCategoryName", caption: "النوع" },
+                    {
+                        dataField: "ContractStartDate", caption: "تاريخ بداية العقد", visible: false,
+                        dataType: 'date', format: 'dd/MM/yyyy'
+                    },
+                    {
+                        dataField: "ContractEndDate", caption: "تاريخ نهاية العقد", visible: false,
+                        dataType: 'date', format: 'dd/MM/yyyy'
+                    },
+                    { dataField: "VatIncluded", caption: "السعر شامل ضريبة المبيعات", visible: false },
+                    { dataField: "VatAccount", caption: "كود حساب الضريبة", visible: false },
+                    { dataField: "Fax", caption: "الفاكس", visible: false },
+                    { dataField: "Phone", caption: "الهاتف" },
+                    { dataField: "Email", caption: "البريد الالكتروني", visible: false },
+                    { dataField: "SalesPerson", caption: "مسؤوول المبيعات", visible: false },
+                    { dataField: "PaidPercent", caption: "النسبة المدفوعة", visible: false },
+                    { dataField: "MaxDiscountValue", caption: "أقصى قيمة للخصم", visible: false },
+                    { dataField: "EmployeeId", caption: "كود الموظف", visible: false },
+                    { dataField: "ContractTypeName", caption: "نوع العقد", visible: false },
+                    { dataField: "DiscountPercent", caption: "نسبة الخصم", visible: false },
+                    { dataField: "CreditLimit", caption: "حد الائتمان", visible: false },
+                    { dataField: "CreditDays", caption: "عدد أيام المديونية", visible: false },
+                    { dataField: "MaxDepositValue", caption: "أقصى قيمة للصرف في المرة", visible: false },
+                    { dataField: "ContractDiscountTypeName", caption: "نوع الخصم", visible: false },
+                    { dataField: "SuspendedName", caption: "حالة الايقاف", visible: false },
+                    { dataField: "CityName", caption: "المدينة" },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false},
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupClientsForm('@Url.Action("Save", "Clients")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupClientsForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                        //,title: "تكويد أصناف"
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitClientsForm(form) {
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            $("#grid").dxDataGrid('instance').refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف العميل",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Clients")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    //dataTable.ajax.reload();
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                } else {
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

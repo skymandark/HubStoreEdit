@@ -1,0 +1,245 @@
+﻿@model CoreOne.HubStore.ViewModels.LostSalesReportVm;
+@{
+    Layout = null;
+}
+
+<style>
+    .EnquiryClass .modal-dialog .modal-content {
+        max-width: 60%;
+        margin: auto;
+        background-color: #DDD;
+        color: #333;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+</style>
+
+
+
+<h3 class="text-center"> استلامات النواقص</h3>
+<hr />
+<div class="form-group" style="display: flex; justify-content: flex-end" dir="rtl">
+    <div class="border border-info border-3" style="padding:10px">
+        <div class="row" style="padding:10px">
+            <div class="col">
+                <div id="LostGridItems"></div>
+            </div>
+
+        </div>
+        <div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px">
+            <input class="btn btn-success submitShortCut" id="SubmitLostItem" style="margin-right: 10px;" type="submit" value="حفظ" />
+            <input class="btn btn-danger cancelShortCut" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" id="changeCancel" />
+        </div>
+    </div>
+</div>
+
+<script>
+    var arr = [];
+    var selectionChangedRaised = false;  
+        $(document).ready(function () {
+            GetData();
+            function GetData() {
+                var dxGrid = $("#LostGridItems").dxDataGrid({
+                     dataSource: DevExpress.data.AspNet.createStore({
+                   loadUrl: '@Url.Action("LostItemsdx", "SellOrderRequest")',
+                   }),
+                    allowColumnResizing: true,
+                    onToolbarPreparing: function (e) {
+                        var toolbarItems = e.toolbarOptions.items;
+
+                        $.each(toolbarItems,
+                            function (_, item) {
+                                if (item.name == "saveButton" || item.name == "revertButton") {
+                                    item.visible = false;
+                                }
+                            });
+                    },
+                    showBorders: true,
+                    filterRow: { visible: true },
+                    headerFilter: { visible: false },
+                    remoteOperations: true,
+                    columnChooser: { enabled: false },
+                    columnSelector: false,
+                    scrolling: {
+                        mode: 'infinite',
+                        preloadEnabled: false
+                    },
+                    height: 450,
+                    paging: { pageSize: 1000000 },
+                    pager: { showInfo: true, visible: true },
+                    //  pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                    filterPanel: {
+                        visible: true
+                    },
+                    onRowUpdated: function (e) {
+                        debugger;
+                    },
+                    onEditingStart: function (e) {
+                        debugger;
+                      
+                     //   var selectedKeys = e.component.getSelectedRowKeys();
+                      //  var Data = dxGrid.getSelectedRowsData();
+                        //for (var i = 0; i < selectedKeys.length; i++) {
+                        //    if (keyValue === selectedKeys[i]) {
+                        //        e.cancel = true;
+                        //        break;
+                        //    }
+                        //}  
+                    },
+                    onCellClick: function (e) {
+                    },
+                    onRowValidating: function (e) {
+
+                    },
+                    onRowUpdating: function (e) {
+                        debugger;
+                        logEvent("RowUpdating");
+                    },
+                    onRowPrepared: function (e) {
+                        debugger;
+                      
+                    },
+                    onValueChanged: function (e) {
+                        debugger;
+                    },
+                    onSelectionChanged: function (selectedItems) {
+                        debugger;
+                        selectionChangedRaised = true;
+                        var keys = selectedItems.currentSelectedRowKeys;
+                        var DeSelectedRows = selectedItems.currentDeselectedRowKeys;
+                        if (DeSelectedRows.length > 0) {
+                            for (var i = 0; i < DeSelectedRows.length; i++) {
+                                arr.forEach(function (item, index) {
+                                    if (item.BaseId === DeSelectedRows[i].BaseId) {
+                                        arr.splice(index, 1);
+                                        dxGrid.cellValue(index, 'IsDelivered', false);
+                                    }
+                                });
+                            }
+                        }
+                        if (keys.length > 0) {
+                            for (var i = 0; i < keys.length; i++) {
+                                var KEYID = selectedItems.currentSelectedRowKeys[i];
+                                var rowIndex = selectedItems.component.getRowIndexByKey(KEYID);
+                                var IsDelivered = dxGrid.cellValue(rowIndex, 'IsDelivered');
+                                //if (IsDelivered == false) {
+                                //    selectedItems.component.deselectRows(KEYID);
+                                //    return;
+                                //}
+                                dxGrid.cellValue(rowIndex, 'IsDelivered', true);
+                                debugger;
+                                var object = {
+                                    BaseId: dxGrid.cellValue(rowIndex, 'BaseId'),
+                                    IsDelivered: dxGrid.cellValue(rowIndex, 'IsDelivered')
+                                };
+
+                                arr.push(object);
+                            }
+                        }
+                    },
+                    onEditorPrepared: function (options) {
+                        debugger;
+
+                    },
+                    editing: {
+                        mode: "batch",
+                        editEnabled: true,
+                        allowUpdating: true,
+                        selectTextOnEditStart: true,
+                        startEditAction: "click",
+                        editOnKeyPress: true
+                    },
+                    filterSyncEnabled: false,
+                    filterBuilder: {},
+                    columns: [
+                        { dataField: "BaseId", caption: "كود  ", allowEditing: false, visible: false },
+                        { dataField: "ClientName", caption: "اسم العميل", allowEditing: false },
+                        { dataField: "ItemId", caption: "كود الصنف ", allowEditing: false },
+                        { dataField: "ItemName", caption: "اسم الصنف", allowEditing: false },
+                        { dataField: "ClientId", caption: "كود العميل ", allowEditing: false, visible: false },
+                        { dataField: "MainItemId", caption: "كود القسم الفرعى", allowEditing: false, visible: false },
+                        { dataField: "MainItemName", caption: "القسم الفرعى", allowEditing: false, visible: false },
+                        { dataField: "SectionId", caption: "كود القسم الرئيسى", allowEditing: false, visible: false },
+                        { dataField: "SectionName", caption: "القسم الرئيسى", allowEditing: false, visible: false },
+                        { dataField: "SubItemId", caption: "كود موجموعة اصناف", allowEditing: false, visible: false },
+                        { dataField: "SubItemName", caption: "مجموعة اصناف", allowEditing: false, visible: false },
+                        { dataField: "VendorId", caption: "كود المصنع", allowEditing: false, visible: false },
+                        { dataField: "VendorName", caption: "المصنع", allowEditing: false, visible: false },
+                        { dataField: "AskQuantity", caption: "الكمية المطلوبة", allowEditing: false },
+                        { dataField: "StockInQty", caption: "كمية الإستلام", allowEditing: false },
+                        {
+                            dataField: "IsDelivered", allowEditing: true, cssClass: "ColumnsAutomatic", caption: " تم إستلام الكمية ؟", setCellValue: function (rowData, value) {
+                                debugger;
+                                rowData.IsDelivered = value;
+                            }},
+                    ],
+                    onEditorPreparing: function (e) {
+                     
+                    }  ,
+                    selection: {
+                        mode: "multiple",
+                        allowSelectAll: false 
+                    },
+                    stateStoring: {
+                        enabled: false
+                    }
+                }).dxDataGrid("instance");
+            }
+            $('div')
+                .each(function () { // loop through all matched elements
+                    $(this).removeAttr("tabindex");
+                });
+
+            $("#SubmitLostItem").on("click", function () {
+                debugger;
+                if (arr.length <= 0) {
+                    $.alert({
+                        title: "عفوا",
+                        content: "من فضلك اختر صنف واحد على الأقل لإتمام عملية الحفظ بنجاح"
+                    });
+                    return false;
+                }
+                else {
+                    $.ajax({
+                        url: "/SellorderRequest/EditItemRequestState",
+                        data: {
+                            deliveredItemVm: arr
+                        },
+                        type: "POST",
+                        error: function () {
+                        },
+                        success: function (result) {
+                            debugger;
+                            if (result.success) {
+                                debugger;
+                                //$('.modal').slice(-1).remove();
+                                //$('.modal-backdrop').slice(-1).remove();
+                                //$('body').removeClass('modal-open');
+                                $('#LostGridItems').dxDataGrid('instance').deselectAll();
+                                GetData();
+                                Swal.fire(
+                                    'تهانينا',
+                                    data.message,
+                                    'success'
+                                );
+
+                                arr = [];
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'عفواً',
+                                    text: data.message
+                                });
+                            }
+                        }
+                    });
+                }
+            });
+        });
+
+
+
+
+</script>

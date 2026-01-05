@@ -1,0 +1,1551 @@
+﻿@using Newtonsoft.Json
+@model CoreOne.HubStore.ViewModels.InvoiceVm ;
+@{
+    ViewData["Title"] = "استلام طلب شراء";
+}
+
+@{
+    Layout = null;
+}
+
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+</style>
+
+
+<form id="submitMyForm" method="post" asp-controller="Invoices" asp-action="Save" onsubmit="return SubmitInvoicesForm(this)" enctype="multipart/form-data">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="ReceiptId" hidden />
+
+        <div class="" style="margin-top: 8px;">
+
+            <div class="border border-info border-3">
+                <div class="row" style="margin: 5px;">
+                    <div class="col-2">
+                        <label>تاريخ المستند</label>
+                        <input asp-for="DocDate" type="text" class=" form-control datepicker" autocomplete="off" />
+                        <span class="text-danger" asp-validation-for="DocDate"></span>
+                    </div>
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-2">
+                            <label>كود المورد</label>
+                            <input asp-for="SupplierId" type="text" class="form-control firstFocusOnSave" autocomplete="off" />
+                            <span class="text-danger" asp-validation-for="SupplierId"></span>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-2">
+                            <label>كود المورد</label>
+                            <input readonly="readonly" asp-for="SupplierId" type="text" class="form-control" autocomplete="off" />
+                            <span class="text-danger" asp-validation-for="SupplierId"></span>
+                        </div>
+                    }
+
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-3">
+                            <label>المورد</label>
+                            <input asp-for="SupplierName" type="text" class="form-control" autocomplete="off" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-3">
+                            <label>المورد</label>
+                            <input readonly="readonly" asp-for="SupplierName" type="text" class="form-control" autocomplete="off" />
+                        </div>
+                    }
+
+                    <div class="col-3">
+                        <label>مرجع</label>
+                        <input asp-for="Reference" type="text" class="form-control" autocomplete="off" />
+                    </div>
+
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-2">
+                            <label>تاريخ الادخال : </label>
+                            <input type="text" class="form-control" readonly="readonly" value="@DateTime.Now" />
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="col-2">
+                            <label>تاريخ الادخال : </label>
+                            <input type="text" class="form-control" readonly="readonly" asp-for="EntryDate" />
+                        </div>
+                    }
+
+                </div>
+                <div class="row" style="margin:5px">
+                    <div class="col-3">
+                            <label>تاريخ إستلام الفاتورة</label>
+                            <input asp-for="ReceiveDate" type="text" class=" form-control datepicker" autocomplete="off" />
+                        </div>
+                    <div class="col-3">
+                        <label>تاريخ الإستحقاق</label>
+                        <input asp-for="DueDate" type="text" class=" form-control datepicker" autocomplete="off" />
+                    </div>
+                    <div class="col-3">
+                        <label>عدد أيام الإستحقاق</label>
+                        <input asp-for="DueDaysNumber" type="number"  min="1"
+                  step="1"  class=" form-control" autocomplete="off" />
+                    </div>
+                    </div>
+
+                <div class="row" style="margin: 5px;">
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col-10">
+                            <label>اوامر الشراء</label>
+                            <div id="gridPoDropDown"></div>
+                        </div>
+
+                        <div class="col-2">
+                            <input type="submit" class="btn btn-success" id="addAllStockIn" value="إضافة أمر الشراء" style="margin-top: 30px;" />
+                        </div>
+                    }
+                </div>
+                <div class="row" style="margin: 5px;">
+                    <div class="col">
+                        <label>ملاحظات</label>
+                        <input type="text" class="form-control" asp-for="Remarks" />
+                    </div>
+                </div>
+            </div>
+
+            @if (Model.IsDimmed == 0)
+            {
+                <div id="accordion" class="HideMeInApproval">
+                    <h5 class="">أذون الاستلام وكميات لم يتم استلامها</h5>
+                    <div id="gridStockHeader" class="grid1" style="margin-top: 8px; "></div>
+                </div>
+                <div id="accordion2">
+                    <h5 class="">الفواتير</h5>
+                    <div id="grid2" class="grid2" style="margin-top: 8px; "></div>
+                </div>
+            }
+            @if (Model.IsDimmed == 1)
+            {
+                <div id="accordion3">
+                    <h5 class="">تفاصيل الفاتورة</h5>
+                    <div id="InvoiceDetailgrid" class="InvoiceDetailgrid" style="margin-top: 8px; "></div>
+                </div>
+            }
+
+        </div>
+
+        <div id="fileuploader-container" class="HideMeInApproval">
+            <div class="border border-info border-3" style="margin-top: 5px;">
+                <div class="row" style="margin: 5px;">
+                    <h6>اختر الصور المراد تحميلها</h6>
+                    <div id="file-uploader"></div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model.RequestId != 0 && Model.IsDimmed == 0)
+        {
+            <div class="">
+                <div class="border border-info border-3" style="margin-top: 5px;">
+                    <div class="row" style="margin: 5px;">
+                        <h6>صور الفاتورة</h6>
+                        <table class="table table-stripped table-responsive" width="100%" border="0">
+                            <tbody>
+                                <tr class="d-flex">
+                                    @foreach (var item in Model.Photos)
+                                    {
+
+                                        <td class="col" id="pic-@item.FileId">
+                                            <span class="HideMeInApproval" style="width:70px;display:block;">
+                                                <a href="/Invoices/DownloadFile/@item.FileId" class="btn btn-success btn-sm"><i class="fas fa-download"></i></a>
+                                                <a class="btn btn-danger btn-sm" onclick="deleteFile(@item.FileId)"><i class="fas fa-times"></i></a>
+                                            </span>
+                                            <a data-fancybox="gallery" href='@item.FileUrl'>
+                                                <img src='@item.FileUrl' style="width: 200px; height: 200px;">
+                                            </a>
+
+
+                                        </td>
+                                    }
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        }
+
+        <div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px">
+            @*<input class="btn btn-primary" id="previewStockIn" style="margin-right: 10px;" type="submit" value="معاينة" />*@
+            <input class="btn btn-success SubmitStockIn" id="SubmitStockIn" style="margin-right: 10px;" type="submit" value="حفظ" />
+            <input class="btn btn-danger cancelShortCut" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" id="changeCancel" />
+        </div>
+    </div>
+</form>
+
+
+
+<script>
+    //var transactionCalculation = new CalculateTransactions(0, 1, 0, false,1,1,0,0,false);
+
+    var mySupplierId;
+    var myDocDate;
+    var remarks;
+    var reference;
+    var invoiceQuantityCheck;
+    var invoiceBonusQuantityCheck;
+    var IdToCheck = @Model.IdToCheck;
+    var RequestId = @Model.RequestId;
+    var myPurchaseOrderId = @Model.PurchaseOrderId;
+
+    var NetValue;
+    var TotalAddedDiscount;
+    var TotalDiscount;
+    var TotalValue;
+    var VatValue;
+    var grid2;
+    var arrGrid = [];
+    var currentRowIndex;
+    var currentPurchaseOrderId = @Model.PurchaseOrderId;
+    var InvoiceDetailGrid;
+    debugger;
+
+    var previous = 0;
+
+    myDocDate = moment($("#DocDate").val(), "DD/MM/YYYY");
+
+    $("#DueDaysNumber").on("change", function () {
+        debugger;
+        var DueDaysNo = $("#DueDaysNumber").val();
+        if (DueDaysNo > 0)
+        {
+            var receiveDate = moment($("#ReceiveDate").val(), "DD/MM/YYYY");
+            var dueDate = moment(receiveDate.add(DueDaysNo, 'days'), 'DD/MM/YYYY').format('DD/MM/YYYY');
+            $("#DueDate").val(dueDate);
+        }
+    });
+
+    $("#ReceiveDate").on("change", function () {
+        $("#DueDate").val("");
+        debugger;
+        $("#DueDaysNumber").val("");
+    });
+
+    $("#DueDate").on("change", function () {
+        debugger;
+        var dueDate = moment($("#DueDate").val(), 'DD/MM/YYYY');
+        var recieveDate = moment($("#ReceiveDate").val(), 'DD/MM/YYYY').format('DD/MM/YYYY');
+        if (recieveDate == "Invalid date") {
+            $("#DueDate").val("");
+        }
+        else {
+            if (dueDate < moment($("#ReceiveDate").val(), 'DD/MM/YYYY')) {
+                $.alert({
+                    title: "عفوا",
+                    content: "يجب ان يكون تاريخ الإستحقاق اكبر من او يساوى تاريخ إستلام الفاتورة"
+                });
+                $("#DueDate").val("");
+
+            }
+        }
+
+
+    });
+
+    $("#addAllStockIn").click(function (e) {
+        debugger;
+        e.preventDefault();
+        arrGrid = [];
+        pushAllStockOut(myPurchaseOrderId);
+        $('#grid2').dxDataGrid('instance').refresh();
+    });
+
+    function pushAllStockOut(myPurchaseOrderId) {
+        debugger;
+        $.ajax({
+            type: "GET",
+            url: "/invoices/ReadPoDetail",
+            data: { purchaseOrderId: myPurchaseOrderId },
+            success: function (data) {
+                debugger;
+                data = data.data;
+                if (data.length > 0) {
+                    for (var i = 0; i < data.length; i++) {
+                        //var calculations = transactionCalculation.GetCalculations(data[i].StockInQuantity, data[i].ConsumerPrice, data[i].StockInBonusQuantity, data[i].NoVat, data[i].DiscountValue, data[i].AddedDiscountValue,0, data[i].PurchaseOrderQuantity,false);
+                        arrGrid.push({
+                            TransactionDetailId: data[i].TransactionDetailId,
+                            TransactionTypeName: data[i].TransactionTypeName,
+                            TransactionReceiptId: data[i].TransactionReceiptId,
+                            TransactionTypeId: data[i].TransactionTypeId,
+                            TransactionId : data[i].TransactionId,
+                            ItemId: data[i].ItemId,
+                            ItemName: data[i].ItemName,
+                            ItemNameEng: data[i].ItemNameEng,
+                            Quantity: data[i].StockInQuantity,
+                            BonusQuantity: data[i].StockInBonusQuantity,
+                            ItemPackageId: data[i].ItemPackageId,
+                            PackageName: data[i].PackageName,
+                            Price: data[i].ConsumerPrice,
+                            TotalValue: GetTransactionValue(data[i].TotalValue, data[i].PurchaseOrderQuantity, data[i].StockInQuantity),
+                            DiscountPercent: data[i].DiscountPercent,
+                            DiscountValue: GetTransactionValue(data[i].DiscountValue, data[i].PurchaseOrderQuantity, data[i].StockInQuantity),
+                            AddedDiscountPercent: data[i].AddedDiscountPercent,
+                            AddedDiscountValue: GetTransactionValue(data[i].AddedDiscountValue, data[i].PurchaseOrderQuantity, data[i].StockInQuantity),
+                            TotalPrice: GetTransactionValue(data[i].TotalPrice, data[i].PurchaseOrderQuantity, data[i].StockInQuantity),
+                            VatValue: GetTransactionValue(data[i].VatValue, (data[i].PurchaseOrderQuantity + data[i].PurchaseOrderBonusQuantity), data[i].StockInQuantity),
+                            BatchNumber: data[i].BatchNumber,
+                            ExpireDate: data[i].ExpireDate,
+                            NetValue: GetTransactionValue(data[i].NetValue, data[i].PurchaseOrderQuantity, data[i].StockInQuantity)
+                        });
+                    }
+                    currentPurchaseOrderId = myPurchaseOrderId;
+                    $('#grid2').dxDataGrid('instance').refresh();
+                    $.notify("تم إضافة كافة الأصناف بنجاح",
+                        {
+                            globalPosition: "top center",
+                            className: "success"
+                        });
+                }
+
+                else {
+                    $.alert({
+                        title: 'عفواً',
+                        content: 'لا يوجد أصناف لإضافتها'
+                    });
+                }
+            }
+        });
+    }
+
+
+
+    function deleteFile(id) {
+
+        $.confirm({
+            title: 'برجاء الانتباه',
+            content: 'سيتم حذف الصورة نهائياً .. هل أنت متأكد؟',
+            buttons: {
+                cancel: {
+                    text: 'انهاء'
+                    //close
+                },
+                formSubmit: {
+                    text: 'حذف',
+                    btnClass: 'btn-danger',
+                    action: function() {
+                        $.ajax({
+                            url: "/Invoices/DeletePhoto",
+                            data: { docId: id },
+                            type: "POST",
+                            error: function() {
+                            },
+                            success: function(result) {
+                                debugger;
+                                if (result.success == true) {
+                                    debugger;
+                                    $("#pic-"+id).remove();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        result.message,
+                                        'success'
+                                    );
+
+                                } else {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: result.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            },
+            onContentReady: function() {
+                // bind to events
+                var jc = this;
+                this.$content.find('form').on('submit',
+                    function(e) {
+                        // if the user submits the form by pressing enter in the field.
+                        e.preventDefault();
+                        jc.$$formSubmit.trigger('click'); // reference the button and click it
+                    });
+            }
+        });
+
+    }
+
+    $.fancybox.defaults.buttons = [
+        //'download',
+        'thumbs', 'close',
+        //'share',
+        'fullScreen', 'slideShow', 'zoom'
+    ];
+
+    $("#file-uploader").dxFileUploader({
+        accept: "image/*",
+        uploadMode: "useForm",
+        multiple: true,
+        visible: true,
+        readyToUploadMessage: "جاهزة للرفع",
+        rtlEnabled: true,
+        selectButtonText: "اختر الصور",
+        showFileList: true,
+        uploadButtonText: "رفع",
+        uploadedMessage: "تم الرفع",
+        uploadFailedMessage: "خطأ أثناء الرفع",
+        uploadMethod: "POST",
+        labelText: "أو قم بسحبها هنا",
+        name: "files",
+        maxFileSize: 1000000, // 1MB
+        readOnly: true
+    });
+
+    @if(Model.SupplierInvoiceDetail==null)
+        {
+            @:var arrGrid = [];
+        }
+        else
+        {
+            @:var arrGrid =@Html.Raw(JsonConvert.SerializeObject(Model.SupplierInvoiceDetail));
+        }
+
+    $(function() {
+        DevExpress.config({
+            rtlEnabled: true
+        });
+
+        var dxGridStockHeader;
+        var dxGridStockDetail;
+        var selectPoId;
+        var dataGrid;
+        var firstLoad = true;
+        var InvoiceId = @Model.SupplierInvoiceId;
+        GetInvoiceDetail(InvoiceId);
+
+        $("#gridPoDropDown").dxDropDownBox();
+
+
+        function GetInvoiceDetail(InvoiceId) {
+
+               dxGridStockHeader = $("#InvoiceDetailgrid").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("GetInvoiceDetails", "Invoices")',
+                    loadParams: { SupplierInvoiceId: InvoiceId },
+                    onBeforeSend: function (operation, ajaxSettings) {
+                    }
+                }),
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.visible = false;
+                    var toolbarItems = e.toolbarOptions.items;
+                    $.each(toolbarItems, function (_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                allowColumnResizing: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 600,
+                paging: { pageSize: 10000 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                onContentReady: function(comp)
+                {
+
+                },
+                onEditingStart: function (e) {
+
+                },
+                onEditingEnd: function(e) {
+
+                },
+                onEditorPreparing: function (e) {
+
+                },
+                onCellClick: function(e) {
+                    //loadStockHeaders(e.row.data.BaseId);
+                    //arr = [];
+                    //itemIds = [];
+                    currentPurchaseOrderId = e.row.data.PurchaseOrderId;
+                },
+                onRowValidating: function(e) {
+
+                    debugger;
+                },
+                filterSyncEnabled: false,
+                editing: {
+                    mode: "batch",
+                    editEnabled: true,
+                    allowUpdating: true,
+                    startEditAction: "click",
+                    editOnKeyPress: true
+                },
+
+                   columns: [
+                    { dataField: "BaseId", caption: "م", allowEditing: false, visible: false },
+                    { dataField: "ReceiptId", caption: "كود" , allowEditing: false},
+                    { dataField: "ItemId", caption: "كود الصنف" , allowEditing: false , visible:false},
+                   { dataField: "ItemName", caption: "الصنف ع", allowEditing: false},
+                       { dataField: "ItemNameEng", caption: "الصنف E", allowEditing: false, cssClass: "alignLeft", visible: false },
+                    { dataField: "ItemPackageId", caption: "كود الوحدة"  , allowEditing: false,visible:false},
+                    { dataField: "PackageName", caption: "الوحدة", allowEditing: false },
+                    { dataField: "Quantity", caption: "الكمية", allowEditing: false },
+                    { dataField: "TotalValue", caption: "القيمة", allowEditing: false },
+                    //{ dataField: "DiscountValue", caption: "خصم اساسى", allowEditing: false },
+                    //{ dataField: "AddedDiscountValue", caption: "خصم إضافى", allowEditing: false },
+                    { dataField: "TotalPrice", caption: "صافى قبل الضريبة", allowEditing: false },
+                    { dataField: "VatValue", caption: "الضريبة", allowEditing: false },
+                    { dataField: "NetValue", caption: "الصافى", allowEditing: false },
+
+
+                ],
+
+                stateStoring: {
+                    enabled: false
+                },
+                selection: {
+                    mode: "single"
+                   },
+
+
+            });
+
+        }
+
+        function loadPOs(PoId) {
+            $("#gridPoDropDown").dxDropDownBox({
+                valueExpr: "ReceiptId",
+                deferRendering: false,
+                placeholder: "أختر أمر الشراء ......",
+                displayExpr: function(item) {
+                    return item && item.ReceiptId + " <" + item.TotalValue + ">";
+                },
+                showClearButton: true,
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: "@Url.Action("ReadPo", "Invoices")",
+                    loadParams: { supplierId: PoId },
+                    onBeforeSend: function(operation, ajaxSettings) {
+
+                    }
+                }),
+                contentTemplate: function(e){
+                    var value = e.component.option("value"),
+                        $dataGrid = $("<div>").dxDataGrid({
+                            dataSource:e.component.option("dataSource"),
+                            allowColumnResizing: true,
+                            showBorders: true,
+                            showRowLines: true,
+                            showColumnLines: true,
+                            rowAlternationEnabled: true,
+                            columnAutoWidth: true,
+                            filterRow: { visible: true },
+                            headerFilter: { visible: true },
+                            remoteOperations: true,
+                            columnSelector: true,
+                            scrolling: {
+                                mode: 'infinite',
+                                preloadEnabled: false
+                            },
+                            height: 470,
+                            paging: { pageSize: 30 },
+                            pager: { showInfo: true, visible: true },
+                            //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                            filterPanel: {
+                                visible: true
+                            },
+                            onRowUpdated: function(e) {
+
+                            },
+                            onSelectionChanged: function (selectedItems) {
+                                debugger;
+                                var keys = selectedItems.selectedRowKeys,
+                                    hasSelection = keys.length;
+                                e.component.option("value", hasSelection ? keys[0].ReceiptId : null);
+                                if (hasSelection) {
+                                    e.component.close();
+
+                                    myPurchaseOrderId = keys[0].BaseId;
+                                    NetValue = keys[0].NetValue;
+                                    TotalAddedDiscount = keys[0].TotalAddedDiscount;
+                                    TotalDiscount = keys[0].TotalDiscount;
+                                    TotalValue = keys[0].TotalValue;
+                                    VatValue = keys[0].VatValue;
+
+                                    loadStockHeaders(myPurchaseOrderId);
+                                    arrGrid = [];
+                                    $('#grid2').dxDataGrid('instance').refresh();
+                                }
+
+                            },
+                            filterSyncEnabled: false,
+                            selection: {
+                                mode: "single"
+                            },
+                            columns: [
+                                { dataField: "ReceiptId", caption: "كود طلب الشراء" },
+                                { dataField: "BaseId", caption: " كود طلب الشراء المرجعى",visible: false },
+                                { dataField: "SupplierId", caption: "كود المورد" },
+                                { dataField: "SupplierName", caption: "المورد" },
+                                { dataField: "BranchName", caption: "المخزن" },
+                                { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "shortDate"},
+                                { dataField: "DeliveryDate", caption: "تاريخ التوصيل", dataType: 'date', format: "shortDate" },
+                                { dataField: "TotalValue", caption: " القيمة"},
+                                //{ dataField: "TotalDiscount", caption: " الخصم الأساسى"},
+                                //{ dataField: "TotalAddedDiscount", caption: "الخصم الأضافى" },
+                                { dataField: "TotalPrice", caption: "الصافى قبل الضريبة" },
+                                { dataField: "VatValue", caption: "قيمة الضريبة"},
+                                { dataField: "NetValue", caption: "الصافى" },
+                                { dataField: "RemarksArab", caption: "ملاحظات" },
+                            ]
+                        });
+
+
+
+                    dataGrid = $dataGrid.dxDataGrid("instance");
+
+                    // e.component.on("valueChanged", function (args) {
+
+                    //     debugger;
+
+                    //         //dataGrid.selectRows(args.value, false);
+                    //});
+                    return $dataGrid;
+                }
+            });
+            loadStockHeaders(0);
+
+        }
+
+        function loadStockHeaders(headerId) {
+            dxGridStockHeader = $("#gridStockHeader").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("GetStockInPoReturn", "Invoices")',
+                    loadParams: { purchaseOrderId: headerId},
+                    onBeforeSend: function (operation, ajaxSettings) {
+                    }
+                }),
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.visible = false;
+                    var toolbarItems = e.toolbarOptions.items;
+                    $.each(toolbarItems, function (_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                columnAutoWidth: true,
+                allowColumnResizing: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 600,
+                paging: { pageSize: 10000 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                onContentReady: function(comp)
+                {
+
+                },
+                onEditingStart: function (e) {
+
+                },
+                onEditingEnd: function(e) {
+
+                },
+                onEditorPreparing: function (e) {
+
+                },
+                onCellClick: function(e) {
+                    currentPurchaseOrderId = e.row.data.PurchaseOrderId;
+                },
+                onRowValidating: function(e) {
+
+                    debugger;
+                },
+                filterSyncEnabled: false,
+                editing: {
+                    mode: "batch",
+                    editEnabled: true,
+                    allowUpdating: true,
+                    startEditAction: "click",
+                    editOnKeyPress: true
+                },
+
+                columns: [
+                    { dataField: "POReceiptId", caption: "كود طلب الشراء", allowEditing: false },
+                    { dataField: "PurchaseOrderId", caption: "م", allowEditing: false, visible: false},
+                    { dataField: "TransactionTypeId", caption: "نوع الأمر" , allowEditing: false , visible:false},
+                    { dataField: "TransactionTypeName", caption: "نوع الأمر" , allowEditing: false},
+                    { dataField: "TransactionId", caption: "كود الأمر", allowEditing: false, visible: false },
+                    { dataField: "TransactionReceiptId", caption: "كود الأمر", allowEditing: false },
+                    { dataField: "TotalValue", caption: "القيمة الكلية" , allowEditing: false}
+                ],
+
+                stateStoring: {
+                    enabled: false
+                },
+                selection: {
+                    mode: "single"
+                },
+                //Master Detail
+                masterDetail: {
+                    enabled: true,
+                    template: function(container, options) {
+                        var currentOrderData = options.data;
+
+                        $("<div>")
+                            .addClass("master-detail-caption")
+                            .text("تفاصيل   => " + currentOrderData.TransactionTypeName)
+                            .appendTo(container);
+
+                        $("<div>").dxDataGrid({
+                            showBorders: true,
+                            showRowLines: true,
+                            showColumnLines: true,
+                            rowAlternationEnabled: true,
+                            onToolbarPreparing: function(e) {
+                                e.toolbarOptions.visible = false;
+                            },
+                            selection: {
+                                mode: "single"
+                            },
+
+                            columnAutoWidth: true,
+                            editing: {
+                                mode: "batch",
+                                editEnabled: true,
+                                allowUpdating: true,
+                                startEditAction: "click",
+                                editOnKeyPress: true
+                            },
+                            onEditingStart: function (e) {
+                                debugger;
+                                var transactionQuantity = e.data.TransactionQuantity;
+                                var previousQuantity = e.data.PreviousQuantity;
+                                var pendingQuantity = e.data.PendingQuantity;
+                                invoiceQuantityCheck = (transactionQuantity - previousQuantity  -pendingQuantity
+                                );
+
+                                var transactionBonusQuantity = e.data.TransactionBonusQuantity;
+                                var previousBonusQuantity = e.data.PreviousBonusQuantity;
+                                var pendingBonusQuantity = e.data.PendingBonusQuantity;
+
+                                 invoiceBonusQuantityCheck = transactionBonusQuantity - previousBonusQuantity - pendingBonusQuantity;
+
+                            },
+                            columns: [
+                                { dataField: "TransactionTypeId", caption: "نوع الأمر", allowEditing: false ,visible: false},
+                                { dataField: "TransactionTypeName", caption: "نوع الأمر", allowEditing: false},
+                                { dataField: "TransactionId", caption: "كود", allowEditing: false, visible: false},
+                                { dataField: "TransactionReceiptId", caption: "كود", allowEditing: false },
+                                { dataField: "TransactionDetailId", caption: "سريال", allowEditing: false ,visible: false},
+                                { dataField: "ItemId", caption: " الصنف", allowEditing: false},
+                                { dataField: "ItemName", caption: "الصنف ع", allowEditing: false},
+                                { dataField: "ItemNameEng", caption: "الصنف E", allowEditing: false, cssClass: "alignLeft", visible: false },
+                                { dataField: "TransactionQuantity", caption: "كمية الأمر", allowEditing: false },
+                                { dataField: "Quantity", caption: "كمية", allowEditing: true ,cssClass: "ColumnsAutomatic" , setCellValue: function (rowData, value) {
+                                    debugger;
+                                    rowData.Quantity = value;
+                                    if (value > invoiceQuantityCheck) {
+                                        $.alert({
+                                            title: 'عفواً',
+                                            content: 'لا يمكن إدخال كمية أكبر من كمية الأمر'
+                                        });
+                                        rowData.Quantity = rowData;
+                                    }
+                                }},
+                                //{ dataField: "TransactionBonusQuantity", caption: "بونص الأمر", allowEditing: false },
+                                //{ dataField: "BonusQuantity", caption: "بونص", allowEditing: true ,cssClass: "ColumnsAutomatic" , setCellValue: function (rowData, value) {
+                                //    debugger;
+                                //    rowData.BonusQuantity = value;
+                                //    if (value > invoiceBonusQuantityCheck) {
+                                //        $.alert({
+                                //            title: 'عفواً',
+                                //            content: 'لا يمكن إدخال كمية أكبر من كمية الأمر'
+                                //        });
+                                //        rowData.BonusQuantity = rowData;
+                                //    }
+                                //}},
+                                { dataField: "PreviousQuantity", caption: "ك سابقة", allowEditing: false, visible: false},
+                                { dataField: "PendingQuantity", caption: "ك تحت التوثيق", allowEditing: false, visible: false},
+                                //{ dataField: "PreviousBonusQuantity", caption: "بونص سابقة", allowEditing: false },
+                                //{ dataField: "PendingBonusQuantity", caption: "بونص تحت التوثيق", allowEditing: false, visible: false},
+                                { dataField: "PackageName", caption: "العبوة", allowEditing: false, visible: false},
+                                { dataField: "ItemPackageId", caption: "العبوة", allowEditing: false ,visible: false},
+                                { dataField: "Price", caption: "السعر", allowEditing: false},
+                                { dataField: "TotalValue", caption: "القيمة", allowEditing: false },
+                                //{ dataField: "DiscountPercent", caption: "%الخصم", allowEditing: false },
+                                //{ dataField: "DiscountValue", caption: "خصم", allowEditing: false },
+                                //{ dataField: "AddedDiscountPercent", caption: "%خصم إضافي", allowEditing: false },
+                                //{ dataField: "AddedDiscountValue", caption: "خصم إضافي", allowEditing: false },
+                                { dataField: "TotalPrice", caption: "السعر قبل الضريبة", allowEditing: false},
+                                { dataField: "VatValue", caption: "ضريبة", allowEditing: false },
+                                { dataField: "NetValue", caption: "قيمة نهائية", allowEditing: false },
+                                { dataField: "BatchNumber", caption: "التشغيلة", allowEditing: false },
+                                { dataField: "NoVat", caption: "NoVat", allowEditing: false ,visible: false},
+                                { dataField: "ExpireDate", caption: "تاريخ الصلاحية", allowEditing: false, dataType: 'date', format: 'MM/yyyy' },
+
+
+                                { dataField: "PoQuantity", caption: "PoQuantity", allowEditing: false, visible: false },
+                                { dataField: "PoBonusQuantity", caption: "PoBonusQuantity", allowEditing: false, visible: false },
+                                { dataField: "PoAddedDiscountPercent", caption: "PoAddedDiscountPercent", allowEditing: false, visible: false },
+                                { dataField: "PoAddedDiscountValue", caption: "PoAddedDiscountValue", allowEditing: false, visible: false },
+                                { dataField: "PoDiscountPercent", caption: "PoDiscountPercent", allowEditing: false, visible: false },
+                                { dataField: "PoDiscountValue", caption: "PoDiscountValue", allowEditing: false, visible: false },
+                                { dataField: "PoNetValue", caption: "PoNetValue", allowEditing: false, visible: false },
+                                { dataField: "PoTotalPrice", caption: "PoTotalPrice", allowEditing: false, visible: false },
+                                { dataField: "PoTotalValue", caption: "PoTotalValue", allowEditing: false, visible: false },
+                                { dataField: "PoVatValue", caption: "PoVatValue", allowEditing: false, visible: false },
+
+                                {
+                                    type: "buttons",
+                                    buttons: [
+                                        {
+                                            icon:"fas fa-arrow-down",
+                                            hint: "اضافة F7",
+                                            onClick: function (e) {
+                                                debugger;
+                                                addRow(e.row.data);
+                                            }
+                                        }
+                                    ]
+                                }
+                            ],
+                            dataSource:DevExpress.data.AspNet.createStore({
+                                loadUrl: '@Url.Action("GetStockInPoReturnDetail", "Invoices")',
+                                loadParams: { transactionTypeId : currentOrderData.TransactionTypeId, transactionId : currentOrderData.TransactionId , purchaseOrderId:currentPurchaseOrderId},
+
+                            })
+                        }).appendTo(container);
+
+                    }
+                }
+
+            });
+        }
+
+
+
+
+
+        function resolveAfter2Seconds() {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    resolve('resolved');
+                }, 600);
+            });
+        }
+
+        var store = new DevExpress.data.CustomStore({
+            load: async function(loadOptions) {
+                debugger;
+                await resolveAfter2Seconds();
+                return arrGrid;
+            }
+        });
+
+
+        grid2 = $("#grid2").dxDataGrid({
+            dataSource: store,
+            onToolbarPreparing: function(e) {
+                var toolbarItems = e.toolbarOptions.items;
+                $.each(toolbarItems,
+                    function(_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+            },
+            showBorders: true,
+            showRowLines: true,
+            showColumnLines: true,
+            rowAlternationEnabled: true,
+            columnAutoWidth: true,
+            selection: {
+                mode: "single"
+            },
+            stateStoring: {
+                enabled: true,
+                type: "localStorage",
+                storageKey: "InvoiceWithStockPo"
+            },
+            allowColumnResizing: true,
+            columnResizingMode: "nextColumn",
+            onKeyDown: function (e) {
+
+            },
+            filterRow: { visible: true },
+            headerFilter: { visible: true },
+            scrolling: {
+                mode: 'infinite',
+                preloadEnabled: false
+            },
+            paging: { pageSize: 30 },
+            filterPanel: {
+                visible: true
+            },
+            onRowUpdated: function(e) {
+                //alert("onRowUpdated");
+            },
+            onEditingStart: function (e) {
+
+            },
+            onEditingEnd: function(e) {
+            },
+            onRowUpdating: function(e) {
+            },onFocusedCellChanged: function(e) {
+                currentRowIndex = e.row.rowIndex;
+            },
+
+            filterSyncEnabled: false,
+            //   columnChooser: { enabled: true },
+            filterBuilder: {
+                customOperations: [
+                    {
+                        name: "anyof",
+                        caption: "ddddddd"
+                    }
+                ]
+
+            },
+            columns: [
+                { dataField: "TransactionTypeId", caption: "نوع الأمر", allowEditing: false ,visible: false},
+                { dataField: "TransactionTypeName", caption: "نوع الأمر", allowEditing: false },
+                { dataField: "TransactionReceiptId", caption: "كود", allowEditing: false },
+                { dataField: "TransactionId", caption: "كود", allowEditing: false, visible: false },
+                { dataField: "TransactionDetailId", caption: "سريال", allowEditing: false,visible: false },
+                { dataField: "ItemId", caption: " الصنف", allowEditing: false},
+                { dataField: "ItemName", caption: "الصنف ع", allowEditing: false},
+                { dataField: "ItemNameEng", caption: "الصنف E", allowEditing: false, cssClass: "alignLeft", visible: false },
+                { dataField: "Quantity", caption: "كمية", allowEditing: false },
+                //{ dataField: "BonusQuantity", caption: "بونص", allowEditing: false },
+                { dataField: "PackageName", caption: "العبوة", allowEditing: false },
+                { dataField: "ItemPackageId", caption: "العبوة", allowEditing: false ,visible: false},
+                { dataField: "Price", caption: "السعر", allowEditing: false,
+                    format: {
+                        type: "fixedPoint",
+                        precision: 2
+                    }},
+                { dataField: "TotalValue", caption: "القيمة", allowEditing: false ,
+                    format: {
+                        type: "fixedPoint",
+                        precision: 2
+                    }},
+                //{ dataField: "DiscountPercent", caption: "%الخصم", allowEditing: false ,
+                //    format: {
+                //        type: "fixedPoint",
+                //        precision: 2
+                //    }},
+                //{ dataField: "DiscountValue", caption: "خصم", allowEditing: false ,
+                //    format: {
+                //        type: "fixedPoint",
+                //        precision: 2
+                //    }},
+                //{ dataField: "AddedDiscountPercent", caption: "%خصم إضافي", allowEditing: false ,
+                //    format: {
+                //        type: "fixedPoint",
+                //        precision: 2
+                //    }},
+                //{ dataField: "AddedDiscountValue", caption: "خصم إضافي", allowEditing: false ,
+                //    format: {
+                //        type: "fixedPoint",
+                //        precision: 2
+                //    }},
+                { dataField: "TotalPrice", caption: "السعر قبل الضريبة", allowEditing: false,
+                    format: {
+                        type: "fixedPoint",
+                        precision: 2
+                    }},
+                { dataField: "VatValue", caption: "ضريبة", allowEditing: false ,
+                    format: {
+                        type: "fixedPoint",
+                        precision: 2
+                    }},
+                { dataField: "NetValue", caption: "قيمة نهائية", allowEditing: false ,
+                    format: {
+                        type: "fixedPoint",
+                        precision: 2
+                    }},
+                { dataField: "BatchNumber", caption: "التشغيلة", allowEditing: false },
+                { dataField: "ExpireDate", caption: "تاريخ الصلاحية", allowEditing: false, dataType: 'date', format: 'MM/yyyy' },
+                {
+                    type: "buttons",
+                    buttons: [
+                        {
+                            icon:"fas fa-trash",
+                            hint: "حذف",
+                            onClick: function (e) {
+                                var itemId = e.row.data.ItemId;
+                                var transactionTypeId = e.row.data.TransactionTypeId;
+                                var batchNumber = e.row.data.BatchNumber;
+                                var expireDate = e.row.data.ExpireDate;
+                                removeRow(itemId, transactionTypeId, batchNumber, expireDate);
+                            }
+                        }
+                    ]
+                }
+
+            ],
+            summary: {
+                totalItems: [{
+                        column: "ItemId",
+                        summaryType: "count",
+                        displayFormat: "{0}"
+                    }, {
+                        column: "TotalPrice",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    },
+                    {
+                        column: "Quantity",
+                        summaryType: "sum",
+                        valueFormat: 'fixedPoint',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    },
+                    {
+                        column: "BonusQuantity",
+                        summaryType: "sum",
+                        valueFormat: 'fixedPoint',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    },
+                    {
+                        column: "TotalValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, {
+                        column: "DiscountValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, {
+                        column: "AddedDiscountValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }, {
+                        column: "Price",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    },  {
+                        column: "VatValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    },{
+                        column: "NetValue",
+                        summaryType: "sum",
+                        valueFormat: '#,##0.00',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }
+                    // ...
+                ]
+            }
+        }).dxDataGrid('instance');
+
+
+
+        function addRow(data) {
+            debugger;
+            var isExist = false;
+            var oldQuantity = 0;
+            var oldBonusQuantity = 0;
+            var rowIndex = 0;
+            if (arrGrid.length > 0) {
+                arrGrid.forEach(function(item, index) {
+                    if (item.ItemId == data.ItemId && item.TransactionTypeId == data.TransactionTypeId && item.TransactionId == data.TransactionId && item.TransactionDetailId == data.TransactionDetailId) {
+                        isExist = true;
+                        oldQuantity = item.Quantity;
+                        oldBonusQuantity = item.BonusQuantity;
+                        rowIndex = index;
+                    }
+                });
+                if (isExist == false) {
+                    pushToGrid(data);
+                } else {
+                    askToEdit(data,oldQuantity,oldBonusQuantity,rowIndex);
+                }
+            } else {
+                pushToGrid(data);
+            }
+        }
+
+        function pushToGrid(data) {
+            debugger;
+
+            //var calculations = transactionCalculation.GetCalculations(data.Quantity, data.Price, data.BonusQuantity, data.NoVat, data.PoDiscountValue, data.PoAddedDiscountValue,0, data.PoQuantity,false);
+            arrGrid.push({
+                TransactionReceiptId: data.TransactionReceiptId,
+                TransactionTypeId: data.TransactionTypeId,
+                TransactionTypeName: data.TransactionTypeName,
+                TransactionId: data.TransactionId,
+                TransactionDetailId: data.TransactionDetailId,
+                ItemId: data.ItemId,
+                ItemName: data.ItemName,
+                ItemNameEng: data.ItemNameEng,
+                Quantity: data.Quantity,
+                ItemPackageId: data.ItemPackageId,
+                PackageName: data.PackageName,
+                Price: data.Price,
+                TotalValue: GetTransactionValue(data.PoTotalValue, data.PoQuantity, data.Quantity),
+                DiscountPercent: data.DiscountPercent,
+                DiscountValue: GetTransactionValue(data.PoDiscountValue, data.PoQuantity, data.Quantity),
+                AddedDiscountPercent: data.AddedDiscountPercent,
+                AddedDiscountValue: GetTransactionValue(data.PoAddedDiscountValue, data.PoQuantity, data.Quantity),
+                TotalPrice: GetTransactionValue(data.PoTotalPrice, data.PoQuantity, data.Quantity),
+                VatValue: GetTransactionValue(data.PoVatValue, (data.PoQuantity + data.PoBonusQuantity), data.Quantity),
+                BatchNumber: data.BatchNumber,
+                ExpireDate: data.ExpireDate,
+                NetValue: GetTransactionValue(data.PoNetValue, data.PoQuantity, data.Quantity),
+                BonusQuantity : data.BonusQuantity
+            });
+            $('#grid2').dxDataGrid('instance').refresh();
+
+            $.notify("تمت الإضافة",
+                {
+                    globalPosition: "top center",
+                    className: "success",
+                    z_index: 2000
+                });
+        }
+
+
+        function askToEdit(data,oldQuantity,oldBonusQuantity,rowIndex) {
+             $.confirm({
+                icon: 'fa fa-search-plus',
+                title: 'هل تريد تعديل هذا الصنف ؟',
+                content: '<table style="direction:rtl" class="table table-bordered"><thead><tr><th scope="col">#</th><th scope="col">القيمة المعدلة</th><th scope="col">بدلا من </th></tr></thead><tbody><tr><th scope="row">الكمية</th><td>' + data.Quantity + '</td><td>' + oldQuantity + '</td></tr ></tbody ></table > ',
+                type: 'green',
+                draggable: true,
+                typeAnimated: true,
+                buttons: {
+                    cancel: {
+                        text: 'انهاء',
+                        action: function () {
+                        }
+                    },
+                    formSubmit: {
+                        text: 'تعديل',
+                        btnClass: 'btn-green',
+                        action: function () {
+                            var itemId = data.ItemId;
+                            var transactionTypeId = data.TransactionTypeId;
+                            var batchNumber = data.BatchNumber;
+                            var expireDate = data.ExpireDate;
+                            removeRow(itemId, transactionTypeId, batchNumber, expireDate);
+                            pushToGrid(data);
+                        }
+                    }
+                }
+              });
+        }
+
+
+        function removeRow(itemId, transactionTypeId, batchNumber, expireDate) {
+            debugger;
+            if (transactionTypeId == 2) //StockIn
+            {
+                for (var i = 0; i < arrGrid.length; i++) {
+
+                    if (expireDate != null) {
+                        if (arrGrid[i].ItemId == itemId && arrGrid[i].TransactionTypeId == transactionTypeId && arrGrid[i].BatchNumber == batchNumber) {
+
+                            if (arrGrid[i].ExpireDate != null) {
+
+                                if (arrGrid[i].ExpireDate == expireDate) {
+                                    arrGrid.splice(i, 1);
+                                    break;
+                                }
+
+                            }
+
+                        }
+                        else {
+                            continue;
+                        }
+                    }
+
+                    else {
+                        if (arrGrid[i].ItemId == itemId && arrGrid[i].TransactionTypeId == transactionTypeId && arrGrid[i].BatchNumber == batchNumber) {
+
+                            if (arrGrid[i].ExpireDate == null) {
+                                arrGrid.splice(i, 1);
+                                break;
+                            }
+                        }
+                        else {
+                            continue;
+                        }
+                    }
+
+                }
+            } else //PoReturn = 4
+            {
+                for (var z = 0; z < arrGrid.length; z++) {
+                    if (arrGrid[z].ItemId == itemId && arrGrid[z].TransactionTypeId == transactionTypeId) {
+                        arrGrid.splice(z, 1);
+                        break;
+                    }
+                    else {
+                        continue;
+                    }
+                }
+            }
+
+            $('#grid2').dxDataGrid('instance').refresh();
+
+
+            //var dataGrid = $('#grid2').dxDataGrid('instance');
+            //arrGrid.forEach(function (item, index) {
+            //    if (item.ItemId == dataGrid.cellValue(rowIndex, 'ItemId') && (item.TransactionTypeId == dataGrid.cellValue(rowIndex, 'TransactionTypeId'))  && (item.TransactionId == dataGrid.cellValue(rowIndex, 'TransactionId')) && (item.TransactionDetailId == dataGrid.cellValue(rowIndex, 'TransactionDetailId'))) {
+            //        arrGrid.splice(index, 1);
+            //    }
+            //});
+            //$('#grid2').dxDataGrid('instance').refresh();
+        }
+
+        if (RequestId !== 0 && @Model.IsDimmed == 0) {
+            debugger;
+            loadPOs($("#SupplierId").val());
+            loadStockHeaders(myPurchaseOrderId);
+
+            mySupplierId = $("#SupplierId").val();
+
+            myDocDate =  moment($("#DocDate").val(), "DD/MM/YYYY");
+            remarks = $("#Remarks").val();
+            reference = $("#Reference").val();
+
+            //$("#accordion h3:first").addClass( "ui-state-disabled" );
+            //$(function () {
+            //    $("#accordion").accordion({
+            //        collapsible: true,
+            //        active: 1,
+            //        autoHeight: true,
+            //        clearStyle: true,
+            //        heightStyle: "content"
+            //    });
+            //});
+        }
+        else if(@Model.IsDimmed ==0) {
+
+            $(document).on('keydown', '#SupplierName', function (e) {
+                var idInput = $("#SupplierId");
+                $("#SupplierName").autocomplete({
+                    source: function (request, response) {
+                        $.get("/Invoices/GetSupplierName/", { term: request.term }, response);
+                        debugger;
+                    },
+                    minLength: 1,
+                    select: function (event, ui) {
+                        debugger;
+                        $(idInput).val(ui.item.SupplierId);
+                        mySupplierId = ui.item.SupplierId;
+                        loadPOs(mySupplierId);
+
+                    }
+                });
+                $(".ui-accordion-content").show();
+
+            });
+
+            $(document).on('keydown', '#SupplierId', function (e) {
+                var nameInput = $("#SupplierName");
+                $("#SupplierId").autocomplete({
+                    source: function (request, response) {
+                        debugger;
+                        $.get("/Invoices/GetSupplierId/", { term: request.term }, response);
+                    },
+                    minLength: 1,
+                    select: function (event, ui) {
+                        debugger;
+                        $(nameInput).val(ui.item.SupplierName);
+                        mySupplierId = ui.item.SupplierId;
+                        loadPOs(mySupplierId);
+
+                    }
+                });
+                $(".ui-accordion-content").show();
+
+            });
+        }
+
+
+        $("#DocDate").change(function () {
+            myDocDate = moment($("#DocDate").val(), "DD/MM/YYYY");
+            $("#ReceiveDate").val(myDocDate.format('DD/MM/YYYY'));
+
+        });
+
+
+        $("#Remarks").change(function () {
+
+            remarks = $("#Remarks").val();
+        });
+        $("#Reference").change(function () {
+
+            reference = $("#Reference").val();
+        });
+
+
+
+        $("#SubmitStockIn").click(function (e) {
+
+            debugger;
+            e.preventDefault();
+            myDocDate = moment(myDocDate, 'DD/MM/YYYY').format('DD/MM/YYYY');
+            var ReceiveDate = moment($("#ReceiveDate").val(), 'DD/MM/YYYY').format('DD/MM/YYYY');
+            if (myDocDate == null || myDocDate == "Invalid date") {
+                $.alert({
+                    title: "عفوا",
+                    content: "برجاء كتابة تاريخ المستند"
+                });
+                return false;
+            }
+            else if (ReceiveDate == null || ReceiveDate == "Invalid date") {
+                $.alert({
+                    title: "عفوا",
+                    content: "برجاء كتابة تاريخ إستلام الفاتورة"
+                });
+                return false;
+            }
+            else if (mySupplierId == null) {
+                $.alert({
+                    title: "عفوا",
+                    content: "برجاء اختيار المورد أولا"
+                });
+            } else if (arrGrid.length <= 0) {
+                $.alert({
+                    title: "عفوا",
+                    content: "برجاء اختيار صنف واحد علي الأقل لتسجيل الفاتورة"
+                });
+            }
+            else {
+                sendPhotos(e);
+            }
+
+        });
+
+
+        function sendPhotos(e) {
+            var hasFiles = false;
+            //var form = $('form')[0];
+            var form = $('form[id="submitMyForm"]')[0];
+            var formData = new FormData(form);
+            ($(form).find('input[type="file"]'), function (i, tag) {
+                debugger;
+                $.each($(tag)[0].files, function (i, file) {
+                    formData.append(tag.name, file);
+                });
+            });
+            var docHeaderId = @Model.DocHeaderId.GetValueOrDefault() == 0 ? null : @Model.DocHeaderId.GetValueOrDefault();
+            formData.append('docId', docHeaderId);
+
+            if ($('input[type=file]')[0].files.length > 0) {
+                hasFiles = true;
+            }
+
+            if (hasFiles) {
+                $.ajax({
+                    url: "/Invoices/UploadPhotos",
+                    type: 'POST',
+                    data: formData,
+                    cache: false,
+                    contentType: false,
+                    processData: false,
+                    success: function (result) {
+                        if (result.success == true) {
+                            debugger;
+                            sendData(result.docHeaderId);
+                            Swal.fire(
+                                'تهانينا',
+                                result.message,
+                                'success'
+                            );
+
+                        } else {
+
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: result.message
+                            });
+                        }
+                    }
+                });
+            } else {
+                sendData(@Model.DocHeaderId);
+            }
+        }
+        function sendData(docHeaderId) {
+            debugger;
+            $.ajax({
+                url: "/Invoices/Save",
+                data: { PoInvoices: arrGrid, DocDate: moment($("#DocDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"), SupplierId: mySupplierId, Reference: reference, Remarks: remarks, PurchaseOrderId: currentPurchaseOrderId, RequestId: RequestId, NetValue: NetValue, TotalAddedDiscount: TotalAddedDiscount, TotalDiscount: TotalDiscount, TotalValue: TotalValue, VatValue: VatValue, DocHeaderId: docHeaderId, ReceiveDate: moment($("#ReceiveDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"), DueDate: moment($("#DueDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD")},
+                type: "POST",
+                error: function() {
+                    //Handle the server errors using the approach from the previous example
+                },
+                success: function (result) {
+                    debugger;
+                    if (result.success) {
+                        debugger;
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        $('body').removeClass('modal-open');
+                        dataTable.refresh();
+                        Swal.fire(
+                            'تهانينا',
+                            result.message,
+                            'success'
+                        );
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: result.message
+                        });
+                    }
+                }
+            });
+        }
+    });
+
+
+    Array.prototype.remove = function () {
+        var what, a = arguments, L = a.length, ax;
+        while (L && this.length) {
+            what = a[--L];
+            while ((ax = this.indexOf(what)) !== -1) {
+                this.splice(ax, 1);
+            }
+        }
+        return this;
+    };
+
+
+
+    $(".datepicker").datepicker({
+        dateFormat: "dd/mm/yy",
+        showButtonPanel: true,
+        changeMonth: true,
+        changeYear: true,
+        showOtherMonths: true,
+        selectOtherMonths: true
+        //,yearRange: "1930:2020"
+    });
+
+
+    $(function () {
+        $("#accordion").accordion({
+            collapsible: true,
+            active: 0,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+        });
+    });
+    $(function () {
+        $("#accordion2").accordion({
+            collapsible: true,
+            active: 0,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+        });
+    });
+
+
+    $(function () {
+        $("#accordion3").accordion({
+            collapsible: true,
+            active: 0,
+            autoHeight: true,
+            clearStyle: true,
+            heightStyle: "content"
+        });
+    });
+
+    $(document).keypress(
+        function(event){
+            if (event.which == '13') {
+                event.preventDefault();
+            }
+        });
+
+    $('div')
+        .each(function(){ // loop through all matched elements
+            $(this).removeAttr("tabindex");
+        });
+
+</script>
+
+

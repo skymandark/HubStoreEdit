@@ -1,0 +1,263 @@
+﻿@{
+    ViewBag.Title = "أوامر الاستلام";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+<img src="~/img/depositphotos_414094172-stock-illustration-erp-enterprise-resource-planning-business.jpg" width="50px" />
+
+<div id="TableContainer" class=" k-rtl">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts {
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var myData = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("Read", "StockInReport")',
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: myData
+                },
+                //editing: {
+                //    mode: "batch",
+                //    editEnabled: true,
+                //    allowUpdating: true,
+                //    selectTextOnEditStart: true,
+                //    startEditAction: "click",
+                //    editOnKeyPress: true
+                //},
+                //keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+                allowColumnResizing: true,
+                onFocusedCellChanged: function(e) {
+                    rowData = e.row.data;
+                    currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+                    //       debugger;
+                    //alert("onRowUpdated");
+                },
+                onEditingStart: function(e) {
+                    //        debugger;
+                    //alert("onEditingStart");
+                },
+                onEditingEnd: function(e) {
+                    //       debugger;
+                    //alert("onEditingEnd");
+                },
+                onFocusedCellChanging: function(e) {
+
+
+                    //       debugger;
+                    //alert("onRowUpdating");
+                },
+                onRowValidating: function(e) {
+
+                    //    debugger;
+                    //alert("onRowUpdating");
+                },
+                filterSyncEnabled: false,
+                "export": {
+                    enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),
+                    fileName: "StockInReport"
+                    // allowExportSelectedData: true
+                },
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "م", visible: false},
+                    { dataField: "ReceiptId", caption: "كود الاستلام" },
+                    { dataField: "PurchaseOrderId", caption: "م أمر الشراء", visible: false},
+                    { dataField: "PurchaseOrderReceiptId", caption: "كود أمر الشراء" },
+                    { dataField: "BranchId", caption: "كود المخزن", visible: false },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "SupplierId", caption: "كود المورد"},
+                    { dataField: "SupplierName", caption: "المورد" },
+                    { dataField: "DocDate", caption: "تاريخ المستند", dataType: 'date', format: "dd/MM/yyyy" },
+                    //{ dataField: "TotalValue", caption: "القيمة الكلية", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalDiscount", caption: "خصم", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalAddedDiscount", caption: "خصم إضافي", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "TotalPrice", caption: "السعر الكلي", format: { type: "fixedPoint", precision: 2 } },
+                    //{ dataField: "VatValue", caption: "الضريبة", format: { type: "fixedPoint", precision: 2 } },
+                    { dataField: "NetValue", caption: "الصافي", format: { type: "fixedPoint", precision: 2 }},
+                    { dataField: "Notes", caption: "ملاحظات" },
+                    { dataField: "IsDeleted", caption: "ملغى؟", visible: false },
+                    { dataField: "InvoiceIssued", caption: "أصدرت الفاتورة؟" , visible: false},
+                    {
+                        dataField: "Photos",
+                        caption: "الصور",
+                        cellTemplate: function(container, options) {
+                            if (options.value && options.value.length > 0) {
+                                options.value.forEach(function(url) {
+                                    $("<img>", {
+                                        src: url,
+                                        width: 50,
+                                        height: 50,
+                                        style: "margin: 2px; cursor: pointer;",
+                                        click: function() {
+                                            window.open(url, '_blank');
+                                        }
+                                    }).appendTo(container);
+                                });
+                            }
+                        }
+                    },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-info",
+                                hint: "تفاصيل",
+                                visible: true,
+                                onClick: function(e) {
+                                    PopupForm('@Url.Action("Details", "StockInReport")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+
+        @*function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف طلب الشراء",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "StockInReport")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        function formatDate(date) {
+            var d = new Date(date),
+                month = '' + (d.getMonth() + 1),
+                day = '' + d.getDate(),
+                year = d.getFullYear();
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+            return [year, month, day].join('/');
+        }*@
+    </script>
+}

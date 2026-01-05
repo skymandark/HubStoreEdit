@@ -1,0 +1,212 @@
+﻿@model CoreOne.HubStore.ViewModels.DistrictVM
+@{
+    Layout = null;
+}
+
+<form method="post" asp-controller="Districts" asp-action="Save" onsubmit="return SubmitDistrictForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+
+        <div class="form-group"  >
+            <label asp-for="Name_Arab" class="control-label  "></label>
+            <input asp-for="Name_Arab" class="form-control" />
+            <span asp-validation-for="Name_Arab" class="text-danger" ></span>
+        </div>
+        <div class="form-group"  >
+            <label asp-for="Name_Eng" class="control-label  "></label>
+            <input asp-for="Name_Eng" class="form-control" dir="ltr"/>
+            <span asp-validation-for="Name_Eng" class="text-danger" ></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="CountryId" class="control-label  "></label>
+            <div class="input-group">
+                <select asp-for="CountryId" id="CountryIdDistrict" class="form-control" asp-items="Model.Countries"><option selected disabled value="">--برجاء اختيار الدولة--</option></select>
+                <div class="input-group-append">
+                    <span class="input-group-text" onclick="PopupCountryForm('/Countries/Save')"><i class="fas fa-plus"></i></span>
+                    <span class="input-group-text" onclick="ReloadCountries()"><i class="fas fa-spinner"></i></span>
+                </div>
+            </div>
+            <span asp-validation-for="CountryId" class="text-danger"></span>
+        </div>
+        <div class="form-group">
+            <label asp-for="CityId" class="control-label  "></label>
+            <div class="input-group">
+                <select asp-for="CityId" id="CityIdDistrict" class="form-control" asp-items="Model.Cities"><option selected disabled value="">--برجاء اختيار المدينة--</option></select>
+                <div class="input-group-append" onclick="PopupCityForm('/Cities/Save')">
+                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                </div>
+            </div>
+            <span asp-validation-for="CityId" class="text-danger"></span>
+        </div>
+        @*<div class="form-group">
+            <label class="col-form-label">العربات</label>
+            <div class="input-group">
+                @Html.ListBoxFor(m => m.SelectedValues, Model.AllValues, new { @class = "form-control selectpicker" })
+
+            </div>
+        </div>*@
+
+        @await Component.InvokeAsync("DistrictTruckViewComponant",new {DistrictId=Model.BaseId})
+    </div>
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        <input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" />
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+    </div>
+</form>
+<script>
+    $("#SelectedValues").kendoMultiSelect({
+        autoClose: false
+    }).data("kendoMultiSelect");
+
+    function ReloadCountries() {
+        $.get('/Countries/GetDataByCountryId', function (response) {
+            $('#CountryIdDistrict').empty().append('<option selected disabled value="">--برجاء اختيار الدولة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#CountryIdDistrict').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    function PopupCountryForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitCountryForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        debugger;
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillCountryDropDowen();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCountryDropDowen(countryId) {
+        debugger;
+        var id = countryId;
+        $.get('/Countries/GetDataByCountryId/' + id + '', function (response) {
+            $('#CountryIdDistrict').empty().append('<option selected disabled value="">--برجاء اختيار الدولة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#CountryIdDistrict').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#CityIdDistrict').empty().append('<option selected disabled value="">--برجاء اختيار المدينة--</option>');
+        });
+    }
+
+    function PopupCityForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitCityForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillCityDropDowen($('#CountryIdDistrict').val());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCityDropDowen(CountryId) {
+        var id = CountryId;
+        $.get('/Cities/GetDataByCountryId/' + id + '', function (response) {
+            $('#CityIdDistrict').empty().append('<option selected disabled value="">--برجاء اختيار المدينة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#CityIdDistrict').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+    $(function () {
+        $('#CountryIdDistrict').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/Cities/GetDataByCountryId/' + this.value + '', function (response) {
+                    $('#CityIdDistrict').empty().append('<option selected disabled value="">--برجاء اختيار المدينة--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#CityIdDistrict').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+        });
+    });
+
+</script>
+@*<script type="text/javascript">
+
+
+
+</script>*@

@@ -1,0 +1,244 @@
+﻿@{
+    ViewBag.Title = "تكويد أنواع الموردين";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @model CoreOne.HubStore.ViewModels.UserCanDoDto;
+}
+
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+
+    @*<table id="dataTable" class="table table-striped table-bordered" style="width:100%" dir="rtl" lang="ar">
+            <thead>
+                <tr>
+                    <th>الكود</th>
+                    <th>النوع بالعربية</th>
+                    <th>النوع بالانجليزية</th>
+                    <th class="no-sort">ملاحظات</th>
+                    <th class="no-sort"></th>
+                    <th class="no-sort"></th>
+                </tr>
+            </thead>
+        </table>*@
+    <div id="grid"></div>
+
+</div>
+
+
+
+@section Scripts{
+
+    <script>
+        var dataTable;
+        $(function() {
+
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var supplierCategory = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "SupplierCategories")'
+            });
+
+
+            var dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: supplierCategory
+                },
+                keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),
+                    fileName: "supplierCategory"
+                    // allowExportSelectedData: true
+                },
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() {
+                                PopupSupplierCategoriesForm('@Url.Action("Save", "SupplierCategories")');
+                            }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "supplierCategoryDxDataGrid"
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "Name_Arab", caption: "النوع" },
+                    { dataField: "Name_Eng", caption: "النوع بالانجليزية" },
+                    { dataField: "Notes", caption: "ملاحظات", hidden: true },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupSupplierCategoriesForm('@Url.Action("Save", "SupplierCategories")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+
+
+
+        function PopupSupplierCategoriesForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitSupplierCategoriesForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        debugger;
+                        if (data.status) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            //dataTable.ajax.reload();
+                           $("#grid").dxDataGrid('instance').refresh();
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف نوع المورد",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "SupplierCategories")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    //dataTable.ajax.reload();
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

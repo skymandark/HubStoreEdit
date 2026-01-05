@@ -1,0 +1,117 @@
+﻿@model CoreOne.HubStore.ViewModels.QuantitiesEditVm
+@{
+    ViewData["Title"] = "تصحيح كمية الاصناف";
+}
+
+@{
+    Layout = null;
+}
+<div class="modal-content" dir="rtl">
+    <div class="modal-header">
+        <h5 class="modal-title">تصحيح كمية الاصناف</h5>
+
+    </div>
+    <div class="modal-body">
+        <form asp-action="SaveQuantities" method="post" id="quantityForm">
+            <input type="hidden" name="RequestId" value="@Model.RequestId" />
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>الصنف</th>
+                            <th>الكمية الحالية</th>
+                            <th>الكمية الجديدة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Details.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    @Model.Details[i].ItemName
+                                    <input type="hidden" name="Quantities[@i].ItemId"
+                                           value="@Model.Details[i].ItemId" />
+                                </td>
+                                <td>@Model.Details[i].Quantity</td>
+                                <td>
+                                    <input type="number" name="Quantities[@i].NewQuantity"
+                                           class="form-control"
+                                           value="@Model.Details[i].Quantity"
+                                           min="0" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
+                <button type="submit" class="btn btn-primary">حفظ التعديلات</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        // Ensure RTL support
+        $('body').addClass('rtl');
+
+        $('body').on('submit', '#quantityForm', function (e) {
+            e.preventDefault();
+
+            $.ajax({
+                url: $(this).attr('action'),
+                method: 'POST',
+                data: $(this).serialize(),
+                success: function (response) {
+                    if (response.success) {
+                        bootbox.hideAll();
+                        dataTable.refresh();
+                        $.notify(response.message, {
+                            className: 'success',
+                            position: 'top center',
+                            rtl: true
+                        });
+                    } else {
+                        $.notify(response.message, {
+                            className: 'error',
+                            position: 'top center',
+                            rtl: true
+                        });
+                    }
+                },
+                error: function () {
+                    $.notify('حدث خطأ أثناء الإرسال', {
+                        className: 'error',
+                        position: 'top center',
+                        rtl: true
+                    });
+                }
+            });
+        });
+    });
+</script>
+
+<style>
+    .rtl {
+        direction: rtl;
+        text-align: right;
+    }
+
+    .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+        .modal-header .close {
+            margin: -1rem -1rem -1rem auto;
+        }
+
+    .modal-footer {
+        justify-content: flex-start;
+    }
+</style>

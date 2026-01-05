@@ -1,0 +1,917 @@
+﻿@using Service.Extensions
+@model CoreOne.HubStore.ViewModels.ItemVm
+
+@{
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 90%
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+</style>
+
+
+
+<form method="post" asp-controller="Items" id="submitMyForm" asp-action="Save" onsubmit="return SubmitItemsForm(this)">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="Item.BaseId" hidden />
+        <input asp-for="BaseId" hidden />
+
+        <nav>
+            <div class="nav nav-tabs" id="nav-tab" role="tablist">
+                <a class="nav-item nav-link active" id="nav-home-tab" data-toggle="tab" href="#nav-home" role="tab" aria-controls="nav-home" aria-selected="true">بيانات أساسية</a>
+                <a class="nav-item nav-link" id="nav-contact-tab" data-toggle="tab" href="#nav-contact" role="tab" aria-controls="nav-contact" aria-selected="false">بيانات مخزون</a>
+                <a class="nav-item nav-link" id="nav-flag-tab" data-toggle="tab" href="#nav-flags" role="tab" aria-controls="nav-flags" aria-selected="false">خصائص</a>
+            </div>
+        </nav>
+
+
+
+        <div class="tab-content" id="nav-tabContent">
+            <br />
+
+            <div class="tab-pane fade show active" id="nav-home" role="tabpanel" aria-labelledby="nav-home-tab">
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.NameArab" class="col-form-label  "></label>
+                            <input asp-for="Item.NameArab" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.NameArab" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.NameEng" class="col-form-label  "></label>
+                            <input asp-for="Item.NameEng" class="form-control" autocomplete="off" dir="ltr" />
+                            <span asp-validation-for="Item.NameEng" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.ImportTypeId" class="col-form-label"></label>
+                            <div class="input-group">
+                                <select class="form-control" asp-for="Item.ImportTypeId" asp-items="Model.ImportTypesList.ToSelectListItemImportType(Model.Item.ImportTypeId)"><option selected disabled value="">--اختر نوع الصنف--</option></select>
+                                <span asp-validation-for="Item.ImportTypeId" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.SectionId" class="col-form-label  "></label>
+                            <div class="input-group">
+                                <select class="form-control" asp-for="Item.SectionId" asp-items="Model.SectionsList.ToSelectListItemSection(Model.Item.SectionId)">
+                                    <option selected disabled value="">--اختر القسم--</option>
+                                </select>
+
+                                <div class="input-group-append" onclick="PopupSectionForm('/Sections/Save')">
+                                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                </div>
+                            </div>
+                            <span asp-validation-for="Item.SectionId" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.MainItemId" class="col-form-label  "></label>
+                            <div class="input-group">
+                                <select class="form-control" asp-for="Item.MainItemId" asp-items="Model.MainItemList.ToSelectListItemMainItem(Model.Item.MainItemId)"><option selected disabled value="">--اختر القسم أولا--</option></select>
+                                <div class="input-group-append" onclick="PopupSectionForm('/MainItems/Save')">
+                                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                </div>
+                            </div>
+                            <span asp-validation-for="Item.MainItemId" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.VendorId" class="col-form-label  "></label>
+                            <div class="input-group">
+                                <select class="form-control" asp-for="Item.VendorId" asp-items="Model.VendorList.ToSelectListItemName(Model.Item.VendorId)"><option selected disabled value="">--اختر المُصَنّع--</option></select>
+
+                                <div class="input-group-append" onclick="PopupSectionForm('/Vendors/Save')">
+                                    <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                </div>
+                            </div>
+                          
+                        </div>
+                    </div>
+                </div>
+
+             
+                <div class="row">
+                    
+                    @* <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.BuySubPackageId" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.BuySubPackageId" asp-items="Model.PackageList.ToSelectListItemName(Model.Item.BuySubPackageId)"><option selected disabled value="">--اختر محتوي وحده الشراء--</option></select>
+                            <span asp-validation-for="Item.BuySubPackageId" class="text-danger"></span>
+                        </div>
+                    </div> *@
+                    @* <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.BuySubPackageCount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.BuySubPackageCount" class="form-control" />
+                        </div>
+                    </div>
+                    <div class="col"  >
+                        <div class="form-group">
+                            <label asp-for="Item.SellMainPackageId" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.SellMainPackageId" asp-items="Model.PackageList.ToSelectListItemName(Model.Item.SellMainPackageId)"><option selected disabled value="">--اختر وحده البيع--</option></select>
+                            <span asp-validation-for="Item.SellMainPackageId" class="text-danger"></span>
+                        </div>
+                    </div> *@
+                </div>
+
+                <div class="row">
+                    @* <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.SellSubPackageId" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.SellSubPackageId" asp-items="Model.PackageList.ToSelectListItemName(Model.Item.SellSubPackageId)"><option selected disabled value="">--اختر محتوي وحده البيع--</option></select>
+                            <span asp-validation-for="Item.SellSubPackageId" class="text-danger"></span>
+                        </div>
+                    </div> *@
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.BuyMainPackageId" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.BuyMainPackageId" asp-items="Model.PackageList.ToSelectListItemName(Model.Item.BuyMainPackageId)"><option selected disabled value="">--اختر وحده الشراء--</option></select>
+                            <span asp-validation-for="Item.BuyMainPackageId" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.SellSubPackageCount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.SellSubPackageCount" class="form-control" />
+                            <span asp-validation-for="Item.SellSubPackageCount" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.PackageCount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.PackageCount" class="form-control" />
+                            <span asp-validation-for="Item.PackageCount" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.Caution" class="col-form-label  "></label>
+                            <input asp-for="Item.Caution" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.Caution" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="row">
+                    
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="nav-profile" role="tabpanel" aria-labelledby="nav-profile-tab">
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.UnitPrice" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.UnitPrice" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.UnitPrice" class="text-danger"></span>
+                        </div>
+                    </div>
+                    @*<div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.NoVat" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.NoVat">
+                                <option value="True">نعم</option>
+                                <option value="False">لا</option>
+                            </select>
+                            <span asp-validation-for="Item.NoVat" class="text-danger"></span>
+                        </div>
+                    </div>*@
+                </div>
+
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.CustomerPrice" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.CustomerPrice" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.CustomerPrice" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.ProfitAmount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.ProfitAmount" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.ProfitAmount" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.MainDiscount" class="col-form-label  "></label>
+                            <input type="text" asp-for="Item.MainDiscount" class="form-control" placeholder="0.00" autocomplete="off" />
+                            <span asp-validation-for="Item.MainDiscount" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.BasicPrice" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.BasicPrice" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.BasicPrice" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.TotalCost" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.TotalCost" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.TotalCost" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.CostWithoutVat" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.CostWithoutVat" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.CostWithoutVat" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.StockAccount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.StockAccount" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.StockAccount" class="text-danger" style="display:flex;"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.TradeAccount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.TradeAccount" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.TradeAccount" class="text-danger" style="display:flex;"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.VatAccount" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.VatAccount" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.VatAccount" class="text-danger" style="display:flex;"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.BuyTradeTypeId" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.BuyTradeTypeId" asp-items="Model.TradeTypeList.ToSelectListItemName(Model.Item.BuyTradeTypeId)"><option selected disabled value="">--اختر نوع التداول للبيع--</option></select>
+                            <span asp-validation-for="Item.BuyTradeTypeId" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.SellTradeTypeId" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.SellTradeTypeId" asp-items="Model.TradeTypeList.ToSelectListItemName(Model.Item.SellTradeTypeId)"><option selected disabled value="">--اختر نوع التداول للشراء--</option></select>
+                            <span asp-validation-for="Item.SellTradeTypeId" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                </div>
+
+
+            </div>
+            <div class="tab-pane fade" id="nav-contact" role="tabpanel" aria-labelledby="nav-contact-tab">
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.AskQuantity" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.AskQuantity" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.AskQuantity" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.SafeQuantity" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.SafeQuantity" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.SafeQuantity" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.MinQuantity" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.MinQuantity" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.MinQuantity" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.MaxQuantity" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.MaxQuantity" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.MaxQuantity" class="text-danger"></span>
+                        </div>
+                    </div>
+                  
+                    @*<div class="col-2">
+                        <div class="form-group">
+                            <label asp-for="Item.QuotaQuantity" class="col-form-label"></label>
+                            <input type="number" step=any min="0" asp-for="Item.QuotaQuantity" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.QuotaQuantity" class="text-danger"></span>
+                        </div>
+                    </div>*@
+                </div>
+                <div class="row">
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.AverageQuantityPeriodDays" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.AverageQuantityPeriodDays" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.AverageQuantityPeriodDays" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.OrderMinQuantity" class="col-form-label"></label>
+                            <input type="number" step=any min="0" asp-for="Item.OrderMinQuantity" class="form-control" autocomplete="off"/>
+                            <span asp-validation-for="Item.OrderMinQuantity" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.OrderMaxQuantity" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.OrderMaxQuantity" class="form-control" autocomplete="off"/>
+                            <span asp-validation-for="Item.OrderMaxQuantity" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-3">
+
+                        <div class="form-group">
+                            <label asp-for="Item.CoverageDays" class="col-form-label  "></label>
+                            <input type="number" step=any min="0" asp-for="Item.CoverageDays" class="form-control" autocomplete="off"/>
+                            <span asp-validation-for="Item.CoverageDays" class="text-danger"></span>
+                        </div>
+
+                    </div>
+                    @*<div class="col-3">
+
+                        <div class="form-group">
+                            <label asp-for="Item.NoReplenishment" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.NoReplenishment">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.NoReplenishment" class="text-danger"></span>
+                        </div>
+                    </div>*@
+                </div>
+                <div class="row">
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.InternalBarCode" class="col-form-label  "></label>
+                            <input asp-for="Item.InternalBarCode" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.InternalBarCode" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.ExternalBarCode" class="col-form-label  "></label>
+                            <input asp-for="Item.ExternalBarCode" class="form-control" autocomplete="off" />
+                            <span asp-validation-for="Item.ExternalBarCode" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+
+
+            </div>
+
+
+            <div class="tab-pane fade" id="nav-flags" role="tabpanel" aria-labelledby="nav-flag-tab">
+
+
+                <div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsUnderSelling" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsUnderSelling">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsUnderSelling" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsNoStock" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsNoStock">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsNoStock" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.NoVat" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.NoVat">
+                                <option value="True">نعم</option>
+                                <option value="False">لا</option>
+                            </select>
+                            <span asp-validation-for="Item.NoVat" class="text-danger"></span>
+                        </div>
+                    </div>
+                    @*<div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsUnTradable" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsUnTradable">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsUnTradable" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsDeficient" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsDeficient">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsDeficient" class="text-danger"></span>
+                        </div>
+                    </div>*@
+                </div>
+
+
+
+
+
+                @*<div class="row">
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsFridge" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsFridge">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsFridge" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsPos" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsPos">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsPos" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsOnline" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsOnline">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsOnline" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col">
+                        <div class="form-group">
+                            <label asp-for="Item.IsPoints" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsPoints">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsPoints" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                </div>*@
+
+
+
+                <div class="row">
+                    @*<div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.IsGifts" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsGifts">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsGifts" class="text-danger"></span>
+                        </div>
+                    </div>*@
+
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label asp-for="Item.Locked" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.Locked">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.Locked" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-3">
+
+                        <div class="form-group">
+                            <label asp-for="Item.NoReplenishment" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.NoReplenishment">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.NoReplenishment" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-3">
+
+                        <div class="form-group">
+                            <label asp-for="Item.IsExpired" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsExpired">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsExpired" class="text-danger"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    @*<div class="col-3">
+
+                        <div class="form-group">
+                            <label asp-for="Item.IsBatched" class="col-form-label  "></label>
+                            <select class="form-control" asp-for="Item.IsBatched">
+                                <option value="False">لا</option>
+                                <option value="True">نعم</option>
+                            </select>
+                            <span asp-validation-for="Item.IsBatched" class="text-danger"></span>
+                        </div>
+                    </div>*@
+                </div>
+
+            </div>
+
+            <div class="tab-pane fade" id="nav-ActiveIngredient" role="tabpanel" aria-labelledby="nav-ActiveIngredient-tab">
+
+                <partial name="_ItemActiveIngredient" />
+
+            </div>
+
+
+
+        </div>
+
+
+        <div class="form-group row" style="display: flex; justify-content: flex-end; margin-top: 3px; margin-left: 10px;" dir="rtl">
+            <input class="btn btn-success" style="margin-right: 10px;" type="submit" id="submitItems" value="حفظ" />
+            <input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" />
+            <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        </div>
+    </div>
+</form>
+
+
+@*To Retrieve MainItem From Section*@
+
+<script type="text/javascript">
+
+    $("#ItemFlag").kendoMultiSelect({
+        autoClose: false
+    }).data("kendoMultiSelect");
+
+
+    if ($("#Item_SectionId").val() == null) {
+        $("#Item_MainItemId").empty();
+        var items = "<option value='' selected disabled>--اختر القسم أولا--</option>";
+        $('#Item_MainItemId').html(items);
+    }
+
+    if ($("#Item_MainItemId").val() == null) {
+        $("#Item_SubItemId").empty();
+        var items = "<option value='' selected disabled>--اختر القسم الفرعى أولا--</option>";
+        $('#Item_SubItemId').html(items);
+    }
+
+</script>
+
+
+
+<script type="text/javascript">
+
+    $('#IsPromoted').click(function () {
+        if ($("#IsPromoted").is(':checked')) {
+
+            $("#OfferStartDateDiv").show();
+            $("#OfferEndDateDiv").show();
+            $("#OfferEndedDateDiv").show();
+
+        }
+        else {
+            $("#OfferStartDateDiv").hide();
+            $("#OfferEndDateDiv").hide();
+            $("#OfferEndedDateDiv").hide();
+        }
+
+    });
+
+
+    function PopupSectionForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitSectionForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.success) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        debugger;
+                        FillSectionDropDown();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillSectionDropDown(sectionId) {
+        debugger;
+        var id = sectionId;
+        $.get('/Items/GetDataOfSectionId/' + id + '', function (response) {
+            $('#Item_SectionId').empty().append('<option>--برجاء اختيار القسم--</option>');
+            $.each(response.data, function (index, element) {
+                $('#Item_SectionId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#Item_MainItemId').empty().append('<option selected disabled value="">--برجاء اختيار القسم الفرعى--</option>');
+        });
+    }
+
+
+    function PopupMainItemForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitMainItemForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.success) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        debugger;
+                        FillMainItemDropDown($('#Item_SectionId').val());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillMainItemDropDown(sectionId) {
+        debugger;
+        var id = sectionId;
+        $.get('/Items/GetDataBySectionId/' + id + '', function (response) {
+            $('#Item_MainItemId').empty().append('<option>--برجاء اختيار القسم الفرعى--</option>');
+            $.each(response.data, function (index, element) {
+                $('#Item_MainItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#Item_SubItemId').empty().append('<option selected disabled value="">--برجاء اختيار مجموعة الصنف--</option>');
+        });
+    }
+
+
+
+    $(function () {
+        $('#Item_SectionId').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/Items/GetDataBySectionId/' + this.value + '', function (response) {
+                    $('#Item_MainItemId').empty().append('<option selected disabled value="">--برجاء اختيار القسم الفرعى--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#Item_MainItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+        });
+    });
+
+    function PopupSubItemForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitSubItemForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.success) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        debugger;
+                        FillSubItemDropDown($('#Item_MainItemId').val());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillSubItemDropDown(subItemId) {
+        debugger;
+        var id = subItemId;
+        $.get('/Items/GetDataByMainItemId/' + id + '', function (response) {
+            $('#Item_SubItemId').empty().append('<option>--برجاء اختيار مجموعة الصنف--</option>');
+            $.each(response.data, function (index, element) {
+                $('#Item_SubItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+
+    $(function () {
+        $('#Item_MainItemId').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/Items/GetDataByMainItemId/' + this.value + '', function (response) {
+                    $('#Item_SubItemId').empty().append('<option selected disabled value="">--برجاء اختيار مجموعة الصنف--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#Item_SubItemId').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+        });
+    });
+
+
+    function PopupFormActiveIngredient(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    $(".datepicker").datepicker({
+        dateFormat: "dd/mm/yy",
+        showButtonPanel: true,
+        changeMonth: true,
+        changeYear: true,
+        showOtherMonths: true,
+        selectOtherMonths: true
+        //,yearRange: "1930:2020"
+    });
+
+    $(document).on('keydown', '#ExchangeName', function (e) {
+        var idInput = $("#ExchangeId");
+        $("#ExchangeName").autocomplete({
+            source: function (request, response) {
+                $.get("/Items/GetItemName/", { term: request.term }, response);
+                debugger;
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(idInput).val(ui.item.BaseId);
+            }
+        });
+    });
+
+    $(document).on('keydown', '#ExchangeId', function (e) {
+        var nameInput = $("#ExchangeName");
+        $("#ExchangeId").autocomplete({
+            source: function (request, response) {
+                debugger;
+                $.get("/Items/GetItemId/", { term: request.term }, response);
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(nameInput).val(ui.item.NameArab);
+            }
+        });
+    });
+
+</script>

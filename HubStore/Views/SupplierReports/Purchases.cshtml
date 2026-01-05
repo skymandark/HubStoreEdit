@@ -1,0 +1,447 @@
+﻿@using Newtonsoft.Json
+@using Service.Extensions
+@model CoreOne.HubStore.ViewModels.PurchasesInvoicedReport
+@{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    ViewData["Title"] = "تقرير المشتريات";
+}
+
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+
+    .filter-container {
+        background-color: rgba(191, 191, 191, 0.15);
+        padding: 5px;
+        width: 500px;
+        margin-bottom: 25px;
+    }
+
+
+    .dx-filterbuilder {
+        padding: 10px;
+    }
+
+
+    .dx-button {
+        margin: 10px;
+        float: right;
+    }
+
+
+    .dx-filterbuilder .dx-numberbox {
+        width: 80px;
+    }
+</style>
+
+<form id="submitMyForm" method="post" onsubmit="return SubmitForm(this)">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <div class="" style="margin-top: 8px;">
+            <div class="border border-info border-3">
+                <div class="row" style="margin: 5px; background: #f2f2f2;">
+                    <div class="col-2">
+                        <label class="col-form-label" asp-for="FromDate"></label>
+                        <input type="text" class="form-control datepicker" type="text" asp-for="FromDate" autocomplete="off" />
+                    </div>
+
+                    <div class="col-2">
+                        <label class="col-form-label" asp-for="ToDate"></label>
+                        <input type="text" class="form-control datepicker" asp-for="ToDate" autocomplete="off" />
+                    </div>
+                    <div class="col-2">
+                        <label class="col-form-label" asp-for="BranchId"></label>
+                        <select class="form-control" asp-for="BranchId" asp-items="@(new SelectList(Model.Branches, "BranchId", "BranchName"))"><option selected value="">--الكل--</option></select>
+                    </div>
+                    <div class="filter-container col-6">
+                        <div id="filterBuilder"></div>
+                        <div id="apply"></div>
+                        <div id="print"></div>
+                        <div class="dx-clearfix"></div>
+                    </div>
+                </div>
+                <div class="row" style="margin: 5px;">
+                    <div id="SalesGrid" style="margin-top: 8px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts
+{
+    <script>
+        var dxGridSales;
+        var firstTime = true;
+        //var filter = [
+        //    ["BranchId", "=", 1]
+        //];
+        var filter = fields;
+        var fields = [
+            {
+                dataField: "BranchId",
+                allowEditing: true,
+                visible: false,
+                caption: "الفروع",
+                calculateDisplayValue: "BranchName",
+                lookup: {
+                    valueExpr: "BranchId",
+                    displayExpr: "BranchName",
+                    allowFiltering: true,
+                    dataSource: {
+                        store: @Html.Raw(JsonConvert.SerializeObject(Model.Branches))
+                    }
+                }
+            },
+            { dataField: "DocDate", caption: "تاريخ الفاتورة", columnAutoWidth: true, dataType: 'date', format: 'dd/MM/yyyy' },
+            { dataField: "ItemId", caption: "كود الصنف", visible: false },
+            { dataField: "ItemName", caption: "اسم الصنف", columnAutoWidth: true, visible: false },
+            {
+                dataField: "SectionId",
+                allowEditing: true,
+                visible: false,
+                caption: "قسم رئيسي",
+                calculateDisplayValue: "SectionName",
+                lookup: {
+                    valueExpr: "SectionId",
+                    displayExpr: "SectionName",
+                    allowFiltering: true,
+                    dataSource: {
+                        store: @Html.Raw(JsonConvert.SerializeObject(Model.Sections))
+                    }
+                }
+            },
+            {
+                dataField: "MainItemId",
+                allowEditing: true,
+                visible: false,
+                caption: "قسم فرعي",
+                calculateDisplayValue: "MainItemName",
+                lookup: {
+                    valueExpr: "MainItemId",
+                    displayExpr: "MainItemName",
+                    allowFiltering: true,
+                    dataSource: {
+                        store: @Html.Raw(JsonConvert.SerializeObject(Model.MainItems))
+                    }
+                }
+            },
+            {
+                dataField: "SubItemId",
+                allowEditing: true,
+                visible: false,
+                caption: "مجموعة أصناف",
+                calculateDisplayValue: "SubItemName",
+                lookup: {
+                    valueExpr: "SubItemId",
+                    displayExpr: "SubItemName",
+                    allowFiltering: true,
+                    dataSource: {
+                        store: @Html.Raw(JsonConvert.SerializeObject(Model.SubItems))
+                    }
+                }
+            },
+            {
+                dataField: "SupplierId",
+                allowEditing: true,
+                visible: true,
+                caption: "المورد",
+                calculateDisplayValue: "SupplierName",
+                lookup: {
+                    valueExpr: "SupplierId",
+                    displayExpr: "SupplierName",
+                    allowFiltering: true,
+                    dataSource: {
+                        store: @Html.Raw(JsonConvert.SerializeObject(Model.Suppliers))
+                    }
+                }
+            },
+            { dataField: "InvoiceId", caption: "كود الفاتورة", columnAutoWidth: true },
+            //{ dataField: "TotalPrice", caption: "إجمالي السعر", columnAutoWidth: true },
+            //{ dataField: "TotalDiscount", caption: "خصم", columnAutoWidth: true },
+            //{ dataField: "TotalAddedDiscount", caption: "خصم إضافي", columnAutoWidth: true },
+            //{ dataField: "VatValue", caption: "إجمالي الضريبة", columnAutoWidth: true },
+            //{ dataField: "TotalValue", caption: "إجمالي الفاتورة", columnAutoWidth: true },
+            //{ dataField: "NetValue", caption: "صافي الفاتورة", columnAutoWidth: true },
+            { dataField: "IsDeficient", caption: "نواقص", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsExpired", caption: "لديه تاريخ صلاحية", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsFridge", caption: "ثلاجة", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsNoStock", caption: "لا يتم الترحيل للمخزن", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsOnline", caption: "يباع أونلاين", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsPoints", caption: "يصرف بنظام النقاط", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsPromoted", caption: "عرض", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            { dataField: "IsUnTradable", caption: "جدول", columnAutoWidth: true, visible: false, dataType: "boolean" },
+            //{ dataField: "IsGifts", caption: "يصرف هدايا", columnAutoWidth: true, visible: false },
+            //{ dataField: "IsPos", caption: "POS", columnAutoWidth: true, visible: false },
+
+           {
+                type: "buttons",
+                buttons: [
+                    {
+                        icon: "fas fa-info",
+                        hint: "عرض التفاصيل",
+                        onClick: function(e) {
+                            PopupPurchasesForm('@Url.Action("Details", "SupplierInvoicesReport")/' +
+                                e.component.cellValue(e.row.rowIndex, "InvoiceId"));
+                        }
+                    }
+                ]
+            }
+        ];
+
+        $(function() {
+            $("#filterBuilder").dxFilterBuilder({
+                fields: fields,
+                value: filter
+            });
+
+            $("#apply").dxButton({
+                text: "بحث",
+                type: "success",
+                onClick: function () {
+                    debugger;
+                    firstTime = false;
+                    var filter = $("#filterBuilder").dxFilterBuilder("instance").option("value");
+                    var fromDate = moment($("#FromDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD");
+                    var toDate = moment($("#ToDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD");
+                    var branchId = $("#BranchId").val();
+                    if ($("#FromDate").val() == '' || $("#ToDate").val() == '') {
+                        $.alert({
+                            title: "عفواً",
+                            content: "من فضلك ادخل الفترة أولاً"
+                        });
+                        return false;
+                    } else {
+                        loadGrid(fromDate, toDate, branchId);
+                        $("#SalesGrid").dxDataGrid("instance").option("filterValue", filter);
+                    }
+                }
+            });
+            $("#print").dxButton({
+                text: "طباعة",
+                type: "default",
+                onClick: function() {
+                    printSales();
+                }
+            });
+
+            loadGrid();
+        });
+
+        function loadGrid(fromDate, toDate, branchId) {
+              dxGridSales = $("#SalesGrid").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("GetSalesInDetail", "SupplierReports")',
+                    loadParams: { firstTime: firstTime, fromDate: fromDate, toDate: toDate, branchId: branchId },
+                    onBeforeSend: function (operation, ajaxSettings) {
+                    }
+                }),
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.visible = true;
+                    var toolbarItems = e.toolbarOptions.items;
+                    $.each(toolbarItems, function (_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+                },
+                "export": {
+                    enabled: JSON.parse(('@Model.UserCanDoDto.ExportExcel').toLowerCase()),
+                    fileName: "PurchasesReport"
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                allowColumnResizing: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 600,
+                paging: { pageSize: 20 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                onContentReady: function(comp)
+                {
+                },
+                onEditingStart: function (e) {
+
+                },
+                onEditingEnd: function(e) {
+
+                },
+                onEditorPreparing: function (e) {
+
+                  },
+                filterValue: filter,
+                onRowValidating: function(e) {
+                },
+                filterSyncEnabled: false,
+                columns: fields,
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "PurchasesReport"
+                },
+                selection: {
+                    mode: "single"
+                },
+                summary: {
+                    totalItems: [
+                        {
+                            column: "InvoiceId",
+                            summaryType: "count",
+                            displayFormat: "{0}"
+                        }, {
+                            column: "TotalDiscount",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                        {
+                            column: "TotalAddedDiscount",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                        {
+                            column: "VatValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                        {
+                            column: "TotalValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        },
+                        {
+                            column: "NetValue",
+                            summaryType: "sum",
+                            valueFormat: '#,##0.00',
+                            precision: '2',
+                            displayFormat: "{0}"
+                        }
+                    ]
+                }
+            });
+        }
+
+        function PopupPurchasesForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+        //الطباعة
+        async function printSales() {
+            debugger;
+            var sTable = document.getElementById('SalesGrid').innerHTML;
+            //var ss = document.getElementsByClassName('.dx-datagrid-columns-separator');
+            var style = "<style>";
+            style = style + "table {width: 100%;font: 15px Calibri; direction: rtl; }";
+            style = style + "table, th, td {border: solid 1px #DDD; border-collapse: collapse;";
+            style = style + "padding: 2px 3px;text-align: center;}";
+            style = style + ".NonPrintable { display: none; }";
+            style = style + "body { font-family: 'Open Sans', sans-serif; line-height: 1;}table { border: 1px solid #ccc; border-collapse: collapse; margin: 0; padding: 0; width: 100%; table-layout: fixed;}table caption { font-size: 1.5em; margin: .5em 0 .75em;}table tr { background-color: #f8f8f8; border: 1px solid #ddd; padding: .35em;}table th,table td { padding: .625em; text-align: center;}table th { font-size: .85em; letter-spacing: .1em; text-transform: uppercase;}@@media screen and (max-width: 600px) { table { border: 0; } table caption { font-size: 1em; } table thead { border: none; clip: rect(0 0 0 0); height: 1px; margin: -1px; overflow: hidden; padding: 0; position: absolute; width: 1px; } table tr { border-bottom: 3px solid #ddd; display: block; margin-bottom: .625em; } table td { border-bottom: 1px solid #ddd; display: block; font-size: .8em; text-align: center; } table td::before { /* * aria-label has no advantage, it won't be read inside a table content: attr(aria-label); */ content: attr(data-label); float: left; font-weight: bold; text-transform: uppercase; } table td:last-child { border-bottom: 0; }}";
+            style = style + ".form-control{ border:0;padding:0;overflow:visible;width:150px;text-align: center; }";
+            style = style + "</style>";
+
+            // CREATE A WINDOW OBJECT.
+            var win = window.open('', '', 'height=1200,width=1900');
+
+            win.document.write('<html><head>');
+            win.document.write('<title>@DateTime.Now.ToShortTimeString()</title>');   // <title> FOR PDF HEADER.
+            win.document.write(style);
+            // ADD STYLE INSIDE THE HEAD TAG.
+            win.document.write('</head>');
+            win.document.write('<body>');
+            //win.document.write('<img src="/assets/img/PioneersSecurityLogo.jpg" alt="Logo" style="width:180px;height:48px;">');
+            win.document.write(sTable);         // THE TABLE CONTENTS INSIDE THE BODY TAG.
+
+            win.document.write('</body></html>');
+            await sleep(500);
+
+            win.document.querySelectorAll('.dx-datagrid-columns-separator').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-editor-cell').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-freespace-row').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-datagrid-nodata').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-datagrid-filter-panel-text').forEach(e => e.remove());
+            //win.document.querySelectorAll('.dx-selection').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-datagrid-filter-row').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-info').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-page').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-command-edit').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-loadpanel-message').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-datagrid-filter-panel-clear-filter').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-button-text').forEach(e => e.remove());
+            win.document.querySelectorAll('.dx-state-invisible').forEach(e => e.remove());
+            win.document.close(); 	// CLOSE THE CURRENT WINDOW.
+
+            win.print();    // PRINT THE CONTENTS.
+            win.close();
+        }
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+
+        $(".datepicker").datepicker({
+            dateFormat: "dd/mm/yy",
+            showButtonPanel: true,
+            changeMonth: true,
+            changeYear: true,
+            showOtherMonths: true,
+            selectOtherMonths: true
+            //,yearRange: "1930:2020"
+        });
+    </script>
+}

@@ -1,0 +1,27 @@
+﻿@using System.Diagnostics
+@{
+    Layout = null;
+}
+
+@{
+    var version = FileVersionInfo.GetVersionInfo(typeof(HubStore.Program).Assembly.Location).ProductVersion;
+}
+
+<style>
+    .footer {
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        background-color: #f8f9fa;
+        color: white;
+        text-align: center;
+    }
+</style>
+
+<footer class="footer text-center py-3" style="border: gray 1px;">
+    <div class="container">
+        <span class="text-muted">&copy; @DateTime.Now.Year - HubStore - version @version</span>
+    </div>
+</footer>
+

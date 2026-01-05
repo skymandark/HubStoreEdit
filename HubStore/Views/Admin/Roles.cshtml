@@ -1,0 +1,126 @@
+﻿@{
+    ViewBag.Title = "الصلاحيات";
+    Layout = "_Layout";
+}
+
+<h4 class="text-center">الصلاحيات</h4>
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+@section scripts
+{
+    <script type="text/javascript">
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadRoles", "Admin")',
+                key: 'Id'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() {
+                                window.location.href = '@Url.Action("Role", "Admin")';
+                            }
+                        }
+                    });
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                "export": {
+                    enabled: true,
+                    fileName: "Roles"
+                    // allowExportSelectedData: true
+                },
+                paging: { pageSize: 8 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "Id", caption: "كود" , visible:false },
+                    { dataField: "Name", caption: "الصلاحية" },
+                    { dataField: "ApplicationName", caption: "البرنامج" },
+                    { dataField: "RoleType", caption: "النوع" },
+                    { dataField: "RoleValue", caption: "القيمة", width: 200 },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "حذف",
+                                onClick: function (e) {
+                                    debugger;
+                                    window.location.href = ('@Url.Action("RoleDelete", "Admin")/' +
+                                        e.component.cellValue(e.row.rowIndex, "Id"));
+                                },
+                                visible: function (e) {
+                                    return (e.row.data.Name !== "Administrator");
+                                }
+                            },
+                            {
+                                icon: "fas fa-users",
+                                hint: "مستخدمين الصلاحية",
+                                onClick: function (e) {
+                                    debugger;
+                                    window.location.href = ('@Url.Action("RoleUsers", "Admin")/' +
+                                        e.component.cellValue(e.row.rowIndex, "Id"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function (e) {
+                                    debugger;
+                                    window.location.href = ('@Url.Action("Role", "Admin")/' +
+                                        e.component.cellValue(e.row.rowIndex, "Id"));
+                                },
+                                visible: function (e) {
+                                    return (e.row.data.Name !== "Administrator");
+                                }
+                            }
+            ]
+        },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+    </script>
+}
+

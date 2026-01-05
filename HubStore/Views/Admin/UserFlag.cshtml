@@ -1,0 +1,369 @@
+﻿@model CoreOne.HubStore.ViewModels.MenuFlagVm
+@{
+    ViewBag.Title = "خواص المستخدم";
+    Layout = "_Layout";
+}
+<link href="~/lib/dx/css/bootstrap-select.css" rel="stylesheet" />
+<link href="~/lib/jquery-confirm/dist/jquery-confirm.min.css" rel="stylesheet" />
+
+<style>
+    .bootstrap-select > .dropdown-toggle.bs-placeholder, .bootstrap-select > .dropdown-toggle.bs-placeholder:hover, .bootstrap-select > .dropdown-toggle.bs-placeholder:focus, .bootstrap-select > .dropdown-toggle.bs-placeholder:active {
+        border: 1px solid #333;
+        margin-right: 8px;
+    }
+</style>
+<form id="user-claims-form" asp-controller="Admin" asp-action="UserFlag" Method="post">
+    <div class="row">
+        <div class="col-md-12">
+            <!--Hidden -->
+            <div class="card mt-3">
+                <h5 class="card-header text-center">تحديث خواص المستخدم</h5>
+                <div class="card-body">
+
+                    <div id="treeGrid">
+                        <div class="form-group row" style="direction:rtl">
+                            <label style="margin-left: 24px;"><strong>المستخدم</strong></label>
+                            <div class="col-sm-5" style=" margin-right: -15px;">
+                                <input asp-for="UserId" hidden />
+                                <input asp-for="UserName" class="form-control" type="text" readonly />
+                            </div>
+                        </div>
+
+                        <div class="form-group row" style="direction:rtl">
+                            <label style="margin-left: 24px;"><strong>البرنامج</strong></label>
+                            <div class="col-sm-5">
+                                <select class="form-control" id="application" name="application" asp-items="@(new SelectList(Model.Applications, "Id", "AppName"))">
+                                    <option selected disabled value="null">اختر البرنامج</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group row" style="direction:rtl">
+                            <label style="margin-left: 24px;"><strong>القائمة</strong></label>
+                            <div class="col-sm-5">
+                                <select id="menu" name="menu" class="form-control" style="margin-right:6px">
+                                    <option disabled selected>--برجاء اختيار  القائمة -- </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div id="Flags" class="form-group row" style="margin-top: 5px;direction:rtl">
+                            <label>
+                                <strong>الخواص</strong>
+                            </label>
+
+                            <div class="col-sm-5" style=" margin-right: 12px;">
+                                <select id="Flag" style="border: 1px solid #000;" class="form-control selectpicker" multiple title="--اختر الخاصية--">
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!--Button-->
+                    <div class="form-group row">
+                        <div class="col-sm-6">
+                            <button style="margin-top: 37px; margin-right: 10px; float: left" type="button" id="redirectToUsers" class="btn btn-outline-primary">عودة لقائمة المستخدمين</button>
+                            <button style="margin-top: 37px; margin-right: 10px; float: left" type="button" id="redirectToCurrentUser" class="btn btn-outline-primary">تعديل المستخدم</button>
+                        </div>
+                        <div class="col-sm-3"></div>
+                        <div class="col-sm-3">
+                            <button type="button" style="margin-top:37px;float:right" id="addFlags" class="btn btn-success">إضافة الخواص</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card mt-3">
+            <h5 class="card-header text-center">خواص المستخدم الحالية</h5>
+            <div id="FlagsGrid"></div>
+        </div>
+    </div>
+</div>
+
+@section scripts
+{
+    <script src="~/lib/dx/js/bootstrap-select.js"></script>
+    <script src="~/lib/jquery-confirm/dist/jquery-confirm.min.js"></script>
+    <script>
+
+        readUserFlags($("#UserId").val());
+        var dataTable;
+
+        $("#application").change(function (e) {
+            GetMenus($("#application").val());
+        });
+
+        $("#menu").change(function (e) {
+            GetFlags($("#menu").val(), $("#application").val(), $("#UserId").val() );
+        });
+
+        $("#addFlags").click(function (e) {
+            e.preventDefault();
+            var flagArr = [];
+            var flagVal = $("#Flag :selected").map(function (i, el) { return $(el).val() });
+            for (var i = 0; i < flagVal.length; i++) {
+                flagArr.push(flagVal[i]);
+            }
+            var flags = JSON.stringify(flagArr);
+
+            $.ajax({
+                type: "POST",
+                url: "/Admin/SaveUserFlags/",
+                data: {
+                    userId: $("#UserId").val(),
+                    flags: flags
+                },
+                success: function (response) {
+                    if (response == true) {
+                        GetFlags($("#menu").val(), $("#application").val(), $("#UserId").val() );
+                        $('#FlagsGrid').dxDataGrid('instance').refresh();
+                        toastr.success('تم إضافة خواص الموظف بنجاح', 'تهانينا');
+                    } else {
+                        toastr.warning('حدث خطأ أثناء الإضافة', 'عفواً');
+                    }
+                }
+            });
+        });
+
+        function GetMenus(applicationId) {
+
+            $.get('/Admin/GetMenus/?applicationId=' + applicationId + '&UserId=' + $("#UserId").val(),
+                function(response) {
+                    $('#menu').empty().append('<option selected disabled>--برجاء اختيار  القائمة --</option>').append('<option value="0">الكل</option>');
+                    $.each(response,
+                        function(index, element) {
+                            debugger;
+                            $('#menu').append('<option value=' + element.id + '>' + element.text + '</option>');
+                        });
+                });
+        }
+
+        function GetFlags(menuId, applicationId , userId) {
+            $('.selectpicker').selectpicker();
+            $('.selectpicker').empty();
+            $.get('/Admin/GetFlags/?menuId=' + menuId + '&applicationId=' + applicationId + '&userId=' + userId,
+                function(response) {
+                    $.each(response.data,
+                        function(index, element) {
+                            debugger;
+                            $('#Flag').append('<option value=' + element.FlagId + '>' + element.FlagName + '</option>');
+                        });
+
+                    $('.selectpicker').selectpicker('refresh');
+                });
+        }
+
+        function readUserFlags(userId) {
+            var client = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadFlags", "Admin")',
+                loadParams: { userId: userId}
+            });
+
+            dataTable = $("#FlagsGrid").dxDataGrid({
+                dataSource: {
+                    store: client
+                },
+                keyExpr: "id",
+                wordWrapEnabled: false,
+                showBorders: true,
+                rtlEnabled: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnAutoWidth: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columns: [
+                    { dataField: "FlagId", caption: "كود الخاصية", sortOrder: "asc"},
+                    { dataField: "UserId", caption: "UserId" , visible:false},
+                    { dataField: "FlagName", caption: "الخاصية" },
+                    { dataField: "FlagValue", caption: "القيمة" },
+                    { dataField: "ApplicationName", caption: "البرنامج" },
+                    { dataField: "MenuName", caption: "القائمة" },
+                    { dataField: "Description", caption: "تفاصيل" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fa fa-trash",
+                                hint: "حذف",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "UserId"), e.component.cellValue(e.row.rowIndex, "FlagId"));
+                                }
+                            },
+                            {
+                                icon: "fa fa-edit",
+                                hint: "تعديل",
+                                onClick: function (e) {
+                                    Edit(e.component.cellValue(e.row.rowIndex, "UserId"), e.component.cellValue(e.row.rowIndex, "FlagId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+        }
+
+        function Edit(userId, flagId) {
+
+            $.confirm({
+                title: 'تغيير قيمة الفلاج',
+                content: '' +
+                    '<form action="" class="formName">' +
+                    '<div class="form-group">' +
+                    '<label dir="rtl">ادخل قيمة الفلاج المطلوبة</label>' +
+                    '<input type="text" dir="rtl" placeholder="قيمة الفلاج" class="myFlagValue form-control" required />' +
+                    '</div>' +
+                    '</form>',
+                buttons: {
+                    cancel: {
+                        text: 'انهاء'
+                        //close
+                    },
+                    formSubmit: {
+                        text: 'تعديل',
+                        btnClass: 'btn-blue',
+                        action: function () {
+                            var myVal = this.$content.find('.myFlagValue').val();
+                            if (myVal.replace(/\s/g, '') != "") {
+                                $.ajax({
+                                    type: "POST",
+                                    url: "/Admin/FlagUpdate/",
+                                    data: {
+                                        userId: userId,
+                                        flagId: flagId,
+                                        flagValue: myVal
+                                    },
+                                    success: function (data) {
+                                        debugger;
+                                        if (data.success == true) {
+                                            GetFlags($("#menu").val(), $("#application").val(), $("#UserId").val() );
+                                            $('#FlagsGrid').dxDataGrid('instance').refresh();
+                                            toastr.success('تم تعديل الخاصية بنجاح', 'تهانينا');
+                                        }
+                                        else {
+                                            toastr.warning('حدث خطأ أثناء التعديل', 'عفواً');
+                                            return false;
+                                        }
+                                    },
+                                    error: function () {
+                                        $.alert({
+                                            title: "عفواً",
+                                            content: "حدث خطأ اثناء التعديل"
+                                        });
+                                        return false;
+                                    }
+                                });
+                            } else {
+                                $.alert('برجاء وضع قيمة صحيحة');
+                            }
+                        }
+                    },
+                },
+                onContentReady: function () {
+                    // bind to events
+                    var jc = this;
+                    this.$content.find('form').on('submit', function (e) {
+                        // if the user submits the form by pressing enter in the field.
+                        e.preventDefault();
+                        jc.$$formSubmit.trigger('click'); // reference the button and click it
+                    });
+                }
+            });
+        }
+
+
+        function Delete(userId, flagId) {
+            $.confirm({
+                title: 'عفواً',
+                content: '' +
+                    '<form action="" class="formName">' +
+                    '<div class="form-group">' +
+                    '<label>هل انت متأكد من حذف هذه الخاصية ؟</label>' +
+                    '</div>' +
+                    '</form>',
+                buttons: {
+                    cancel: {
+                        text: 'انهاء'
+                        //close
+                    },
+                    formSubmit: {
+                        text: 'حذف',
+                        btnClass: 'btn-blue',
+                        action: function () {
+                            debugger;
+                            $.ajax({
+                                type: "POST",
+                                url: "/Admin/FlagDelete/",
+                                data: {
+                                    userId: userId,
+                                    flagId: flagId
+                                },
+                                success: function (data) {
+                                    debugger;
+                                    if (data.success == true) {
+                                        GetFlags($("#menu").val(), $("#application").val(), $("#UserId").val());
+                                        $('#FlagsGrid').dxDataGrid('instance').refresh();
+                                        toastr.success('تم حذف الخاصبة بنجاح', 'تهانينا');
+                                    }
+                                    else {
+                                        toastr.warning('حدث خطأ أثناء الحذف', 'عفواً');
+                                        return false;
+                                    }
+                                },
+                                error: function () {
+                                    $.alert({
+                                        title: "عفواً",
+                                        content: "حدث خطأ اثناء الحذف"
+                                    });
+                                    return false;
+                                }
+                            });
+                        }
+                    }
+                }
+
+            });
+        }
+        var checkedItems = [];
+
+        $("#redirectToCurrentUser").click(function (e) {
+          window.location.href = ('@Url.Action("UserProfile", "Admin")/'+ $("#UserId").val());
+        });
+
+        $("#redirectToUsers").click(function (e) {
+          window.location.href = ('@Url.Action("Users", "Admin")');
+        });
+    </script>
+}

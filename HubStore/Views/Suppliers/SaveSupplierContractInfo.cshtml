@@ -1,0 +1,47 @@
+﻿@model CoreOne.HubStore.Domain.SupplierContractInfo
+@{
+    Layout = null;
+}
+
+<form method="post" asp-controller="Suppliers" asp-action="SaveSupplierContractInfo" onsubmit="return SubmitSupplierContractInfoForm(this)">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    @if (Model != null && Model.BaseId > 0)
+    {
+        <input type="hidden" asp-for="BaseId" />
+    }
+    <input type="hidden" asp-for="SupplierId" />
+
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <div class="form-group"  >
+            <label asp-for="Name_Arab" class="control-label  "></label>
+            <input type="text" asp-for="Name_Arab" class="form-control" required oninvalid="this.setCustomValidity('برجاء ادخال جهة الاتصال')"
+                   oninput="this.setCustomValidity('')" />
+            <span asp-validation-for="Name_Arab" class="text-danger"  ></span>
+        </div>
+        <div class="form-group"  >
+            <label asp-for="Phone" class="control-label  "></label>
+            <input type="text"  asp-for="Phone" class="form-control" required oninvalid="this.setCustomValidity('برجاء ادخال الهاتف')"
+                   oninput="this.setCustomValidity('')" />
+            <span asp-validation-for="Phone" class="text-danger"  ></span>
+        </div>
+        <div class="form-group"  >
+            <label asp-for="Fax" class="control-label  "></label>
+            <input asp-for="Fax" class="form-control" />
+            <span asp-validation-for="Fax" class="text-danger"  ></span>
+        </div>
+        <div class="form-group"  >
+            <label asp-for="Email" class="control-label  "></label>
+            <input asp-for="Email" class="form-control" type="email" oninvalid="setCustomValidity('من فضلك أدخل صيغة صحيحة')" oninput="this.setCustomValidity('')" />
+            <span asp-validation-for="Email" class="text-danger"  ></span>
+        </div>
+        <div class="form-group"  >
+            <label asp-for="Notes" class="control-label  "></label>
+            <input asp-for="Notes" class="form-control" />
+            <span asp-validation-for="Notes" class="text-danger"  ></span>
+        </div>
+    </div>
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+    </div>
+</form>

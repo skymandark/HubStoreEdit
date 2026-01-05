@@ -1,0 +1,304 @@
+﻿@{
+    ViewBag.Title = "تكويد المناطق";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @*@model CoreOne.CRM.Dtos.UserCanDoDto;*@
+
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+
+    <div id="TableContainer" class=" k-rtl">
+        @*<table id="dataTable" class="table table-striped table-bordered" style="width:100%" dir="rtl" lang="ar">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>المنطقة بالعربية</th>
+                        <th>المنطقة بالانجليزية</th>
+                        <th>المدينة</th>
+                        <th>الدولة</th>
+                        <th class="no-sort">ملاحظات</th>
+                        <th class="no-sort"></th>
+                        <th class="no-sort"></th>
+                    </tr>
+                </thead>
+            </table>*@
+        <div id="grid"></div>
+    </div>
+</div>
+
+
+
+@section Scripts{
+
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var district = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "Districts")'
+                //   // updateUrl: "@Url.Action("UpdateOrder", "Northwind")",
+                //   // insertUrl: "@Url.Action("InsertOrder", "Northwind")",
+                //   // deleteUrl: "@Url.Action("DeleteOrder", "Northwind")",
+
+                //    onBeforeSend: function(operation, ajaxSettings) {
+                //        // operation - any of "load", "update", "insert", "delete"
+                //        // ajaxSettings - http://api.jquery.com/jquery.ajax/
+                //    }
+            });
+
+
+            var dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: district
+                },
+                keyExpr: "BaseId",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "districts"
+                    // allowExportSelectedData: true
+                },
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupDistrictForm('@Url.Action("Save", "Districts")') }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "DistrictsDxDataGrid"
+                },
+
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "Name_Arab", caption: "الاسم" },
+                    { dataField: "Name_Eng", caption: "الاسم بالانجليزية" },
+                    { dataField: "CityId", caption: "كود المدينة", visible: false },
+                    { dataField: "CityName", caption: "المدينة" },
+                    { dataField: "CountryId", caption: "كود الدولة", visible: false },
+                    { dataField: "CountryName", caption: "الدولة" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupDistrictForm('@Url.Action("Save", "Districts")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            });
+
+
+        });
+
+
+        function PopupDistrictForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitDistrictForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        debugger;
+                        if (data.status) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );  
+                            $('#grid').dxDataGrid('instance').refresh();
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف المنطقة",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Districts")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                     $('#grid').dxDataGrid('instance').refresh();
+                                } else {
+
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                     $('#grid').dxDataGrid('instance').refresh();
+                                }
+                            }
+
+                        });
+                    }
+                }
+            });
+        }
+
+
+        function PopupTruckDistrictForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+        function SubmitTruckDistrictForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        debugger;
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            $.notify(data.message,
+                                {
+                                    globalPosition: "top center",
+                                    className: "success"
+                                });
+                             $('#grid').dxDataGrid('instance').refresh();
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+    </script>
+}

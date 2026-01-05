@@ -1,0 +1,228 @@
+﻿@{
+    ViewBag.Title = "طلب ارتجاع";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @*@model CoreOne.CRM.Dtos.UserCanDoDto;*@
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "StockOutReturnRequest")',
+                key:'RequestId'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupForm('@Url.Action("Save", "StockOutReturnRequest")') }
+                        }
+                    });
+                },
+                //onFocusedCellChanged: function(e) {
+                //    rowData = e.row.data;
+                //    currentRowIndex = e.row.rowIndex;
+                //    debugger;
+                //},
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "StockOutReturn"
+                    // allowExportSelectedData: true
+                },
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                columnAutoWidth: true,
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "RequestId", caption: "كود الطلب" },
+                    //{ dataField: "OrderId", caption: "رقم الأمر" },
+                    { dataField: "TransactionTypeName", caption: "نوعه" },
+                    { dataField: "Reference", caption: "المرجع" },
+                    { dataField: "BranchName", caption: "المخزن" },
+                    { dataField: "ClientId", caption: "كود العميل" },
+                    { dataField: "ClientName", caption: "العميل" },
+                    { dataField: "EntryDate", caption: "تاريخ الادخال",dataType: 'date',format: "dd/MM/yyyy" , visible: false},
+                    { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "dd/MM/yyyy"},
+                    { dataField: "Remarks", caption: "ملاحظات" , visible: false},
+                    { dataField: "StepName", caption: "عند " },
+                    { dataField: "StatusName", caption: "الحالة" },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "حذف",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step == 21 && e.row.data.Status == 35;
+                                },
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step == 21 && e.row.data.Status == 35;
+                                },
+                                onClick: function(e) {
+                                    PopupForm('@Url.Action("Save", "StockOutReturnRequest")/' +
+                                        e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف طلب الارتجاع",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "StockOutReturnRequest")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

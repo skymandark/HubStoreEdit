@@ -1,0 +1,307 @@
+﻿@{
+    ViewBag.Title = "طلب امر توريد";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div id="TableContainer">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var orders = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "SellOrderRequest")',
+                key:'RequestId'
+            });
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: orders
+                },
+                allowColumnResizing: true,
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() {  PopupSellOrderRequestForm(0) }
+                        }
+                    });
+                },
+
+                onFocusedCellChanged: function(e) {
+                    rowData = e.row.data;
+                    currentRowIndex = e.row.rowIndex;
+                    debugger;
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                selection: {
+                    mode: "single"
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "RequestId", caption: "كود الطلب" },
+                    { dataField: "Reference", caption: "الكود المرجعي" },
+                    { dataField: "ClientName", caption: "اسم العميل" },
+                    { dataField: "ClientId", caption: "كود العميل", visible: false },
+                    { dataField: "ShipmentTypeName", caption: "نوع الشحن", visible: false },
+                    { dataField: "EntryDate", caption: "تاريخ الادخال", visible: false,dataType: 'date',format: "dd/MM/yyyy" },
+                    { dataField: "DocDate", caption: "تاريخ المستند" ,dataType: 'date',format: "dd/MM/yyyy"},
+                    { dataField: "DeliveryDate", caption: "تاريخ التوصيل", dataType: 'date', format: "dd/MM/yyyy" },
+                    { dataField: "StepName", caption: "عند " },
+                    { dataField: "StatusName", caption: "الحالة" },
+                    { dataField: "OrderStatusName", caption: "حالة اذن الصرف" },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step == 14 && e.row.data.Status == 24;
+                                },
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                visible: function (e) {
+                                    debugger;
+                                    return e.row.data.Step==14 && e.row.data.Status==24;
+                                },
+                                onClick: function(e) {
+                                    PopupsSellOrderRequestForm('@Url.Action("Save", "SellOrderRequest")/' +
+                                        e.component.cellValue(e.row.rowIndex, "RequestId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+
+        function PopupSellOrderRequestForm(requestId) {
+
+            $.ajax({
+                url: '@Url.Action("CheckIfTempExist", "SellOrderRequest")',
+                type: 'GET',
+                success: function(data) {
+                    var isExist = data.exist;
+                    if (isExist == true) {
+                        $.confirm({
+                title: 'برجاء الانتباه',
+                content: 'هناك بيانات مؤقتة لم يتم حفظها</br>هل تريد استرجاعها ؟',
+                rtl: true,
+                buttons: {
+                    confirm: {
+                        text: 'نعم',
+                        btnClass: 'btn-blue',
+                        action: function () {
+                            var formDiv = $('<div/>');
+                            var url = '@Url.Action("Save", "SellOrderRequest")/?id=0&fromTemp=6&doDelete=0';
+                            $.get(url)
+                                .done(function(response, result) {
+                                    formDiv.html(response);
+                                    var box = bootbox.dialog({
+                                        closeButton: false,
+                                        show: false,
+                                        locale: 'ar',
+                                        size: "extra-large",
+                                        message: formDiv,
+                                        onEscape: false
+                                    });
+                                    box.modal('show');
+                                });
+                        }
+                    },
+                    cancel: {
+                        text: 'لا',
+                        action: function () {
+                            var formDiv = $('<div/>');
+                            var url = '@Url.Action("Save", "SellOrderRequest")/?id=0&fromTemp=6&doDelete=1';
+                            $.get(url)
+                                .done(function(response, result) {
+                                    formDiv.html(response);
+                                    var box = bootbox.dialog({
+                                        closeButton: false,
+                                        show: false,
+                                        locale: 'ar',
+                                        size: "extra-large",
+                                        message: formDiv,
+                                        onEscape: false
+                                    });
+                                    box.modal('show');
+                                });
+                        }
+                    }
+                }
+            });
+                    }
+                    else
+                    {
+                        var formDiv = $('<div/>');
+                        var reqId = requestId;
+
+                        var url = '@Url.Action("Save", "SellOrderRequest")?id=' + reqId + '&fromTemp=0&doDelete=0';
+                        $.get(url)
+                            .done(function(response, result) {
+                                formDiv.html(response);
+                                var box = bootbox.dialog({
+                                    closeButton: false,
+                                    show: false,
+                                    locale: 'ar',
+                                    size: "extra-large",
+                                    message: formDiv,
+                                    onEscape: false
+                                });
+                                box.modal('show');
+                            });
+                    }
+                }
+            });
+
+        }
+
+
+
+        function PopupsSellOrderRequestForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitSellOrderRequestForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            dataTable.refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف امر التوريد",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "SellOrderRequest")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    dataTable.refresh();
+
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "success"
+                                        });
+                                } else {
+                                    dataTable.refresh();
+                                    $.notify(data.message,
+                                        {
+                                            globalPosition: "top center",
+                                            className: "error"
+                                        });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

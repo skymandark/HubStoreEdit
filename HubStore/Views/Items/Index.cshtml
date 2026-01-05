@@ -1,0 +1,359 @@
+﻿@using CoreOne.HubStore.Dtos
+@{
+    ViewBag.Title = "الأصناف";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @model CoreOne.HubStore.ViewModels.UserCanDoDto;
+}
+
+
+<div id="TableContainer" class=" k-rtl">
+    <div id="grid"></div>
+</div>
+
+@section Scripts{
+
+    <script>
+        var dataTable;
+
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var item = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "Items")'
+                //   // updateUrl: "@Url.Action("UpdateOrder", "Northwind")",
+                //   // insertUrl: "@Url.Action("InsertOrder", "Northwind")",
+                //   // deleteUrl: "@Url.Action("DeleteOrder", "Northwind")",
+
+                //    onBeforeSend: function(operation, ajaxSettings) {
+                //        // operation - any of "load", "update", "insert", "delete"
+                //        // ajaxSettings - http://api.jquery.com/jquery.ajax/
+                //    }
+            });
+
+            debugger;
+            var dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: item
+                },
+                keyExpr: "BaseId",
+                "export": {
+                    enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),
+                    fileName: "items"
+                    // allowExportSelectedData: true
+                },
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupItemsForm('@Url.Action("Save", "Items")') }
+                        }
+                    });
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "ItemDxDataGrid"
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                allowColumnResizing: true,
+                onFocusedCellChanged: function(e) {
+                },
+                selection: {
+                    mode: "single"
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+
+                },
+                onEditingStart: function(e) {
+
+                },
+                onEditingEnd: function(e) {
+
+                },
+                onFocusedCellChanging: function(e) {
+                },
+                onRowValidating: function(e) {
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "كود" },
+                    { dataField: "NameArab", caption: "الاسم بالعربي" , visible: true ,
+                        calculateFilterExpression: function(value, operation) {
+                            debugger;
+                            var column = this;
+                            function matchRuleShort(str, rule) {
+                                 return new RegExp(rule.replace("*", ".*")).test(str);
+                              }
+                            if(value)  {
+                                if(!operation) {
+                                    return [function(data) {
+                                        return matchRuleShort(column.calculateCellValue(data), value);
+                                    }, '=', true];
+                                }
+                                else {
+                                    return [column.dataField, operation, value];
+                                }
+                            }
+                        }
+                    },
+                    { dataField: "NameEng", caption: "الاسم بالانجليزي", cssClass: "alignLeft" ,visible:false},
+                    { dataField: "SectionName", caption: "القسم الرئيسى" },
+                    { dataField: "MainItemName", caption: "القسم الفرعى" },
+                    { dataField: "ActiveIngredientConcentrate", caption: "نسبة التركيز", visible: false },
+                    { dataField: "BuyMainPackageName", caption: "وحده شراء", visible: false },
+                    { dataField: "BuySubPackageCount", caption: "العدد للمحتوي", visible: false },
+                    { dataField: "BuySubPackageName", caption: "محتوي وحده الشراء", visible: false },
+                    { dataField: "Caution", caption: "المحاذير", visible: false },
+                    { dataField: "BuyTradeTypeName", caption: "نوع التداول للبيع", visible: false },
+                    { dataField: "SellMainPackageName", caption: "وحده بيع", visible: false },
+                    { dataField: "SellSubPackageCount", caption: "العدد للوحده", visible: false },
+                    { dataField: "SellSubPackageName", caption: "محتوي وحده البيع", visible: false },
+                    { dataField: "Locked", caption: "مغلق؟", visible: false },
+                    { dataField: "SellTradeTypeName", caption: "نوع التداول للشراء", visible: false },
+                    { dataField: "TotalCost", caption: "التكلفة الكلية", visible: false },
+                    { dataField: "TradeAccount", caption: "رقم حساب المبيعات", visible: false },
+                    { dataField: "UnitPrice", caption: "سعر الوحده", visible: false },
+                    { dataField: "VatAccount", caption: "رقم حساب القيمة المضافة", visible: false },
+                    { dataField: "StockAccount", caption: "رقم حساب المخزون", visible: false },
+                    { dataField: "VendorName", caption: "المُصَنّع", visible: false },
+                    { dataField: "BasicPrice", caption: "سعر التكلفة", visible: false },
+                    { dataField: "InternalBarCode", caption: "باركود داخلي", visible: false },
+                    { dataField: "ExternalBarCode", caption: "باركود خارجي", visible: false },
+                    { dataField: "AskQuantity", caption: "حد الطلب", visible: false },
+                    { dataField: "CostWithoutVat", caption: "السعر بدون القيمة المضافة", visible: false },
+                    { dataField: "HowToUseName", caption: "كيفية الاستخدام", visible: false },
+                    { dataField: "MaxQuantity", caption: "أقصي كمية", visible: false },
+                    { dataField: "ProfitAmount", caption: "مبلغ الربح", visible: false },
+                    { dataField: "SafeQuantity", caption: "الكمية الآمنة", visible: false },
+                    { dataField: "CustomerPrice", caption: "السعر للجمهور", visible: false },
+                    { dataField: "MinQuantity", caption: "الحد الأدني للمخزون", visible: false },
+                    { dataField: "QuotaQuantity", caption: "حد الكوتا", visible: false },
+                    { dataField: "CoverageDays", caption: "فترة تغطية المخزون", visible: false },
+                    { dataField: "NoReplenishment", caption: "لا يدخل في تجديد الرصيد", visible: false },
+                    { dataField: "OrderMaxQuantity", caption: "أقصي كمية للطلب", visible: false },
+                    { dataField: "OrderMinQuantity", caption: "أقل كمية للطلب", visible: false },
+                    { dataField: "AverageQuantityPeriodDays", caption: "متوسط الكمية خلال الفترة", visible: false },
+                    { dataField: "MainDiscount", caption: "الخصم الأساسي", visible: false },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupItemsForm('@Url.Action("Save", "Items")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fa fa-sticky-note",
+                                hint: "ربط",
+                                onClick: function(e) {
+                                    PopupItemsForm('@Url.Action("RelateItemBackage", "Items")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                             @*{
+                                 icon: "fa fa-sticky-note",
+                                hint: "نسخ",
+                                onClick: function(e) {
+                                    PopupItemsForm('@Url.Action("Save", "Items")?id=' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId") + "&IsCopy=true");
+                                }
+                            }*@
+                        ]
+                    }
+                ]
+            });
+        });
+
+        function PopupItemsForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                        //,title: "تكويد أصناف"
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function PopupAddFlagsForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                        //,title: "تكويد أصناف"
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitItemsForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            debugger;
+                            sendActiveIngredients(data.itemId);
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            $("#grid").dxDataGrid("instance").refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        }
+
+                        else {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            $("#grid").dxDataGrid("instance").refresh();
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+        function SubmitAddFlagsForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                debugger;
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function(data) {
+                        if (data.success) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            $("#grid").dxDataGrid("instance").refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            console.error();
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف الصنف",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function(result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Items")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                     $("#grid").dxDataGrid("instance").refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+
+                                } else {
+                                     $("#grid").dxDataGrid("instance").refresh();
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

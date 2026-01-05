@@ -1,0 +1,1024 @@
+﻿@using Newtonsoft.Json
+@using Service.Extensions
+@model TransferOrderRequestDto
+@{
+    ViewData["Title"] = "طلب شراء";
+    Layout = null;
+}
+
+<style>
+    .modal-dialog {
+        max-width: 100%;
+    }
+
+    .shop-modal.modal.fade.in {
+        padding-right: 0px !important;
+    }
+
+    input[type=number] {
+        width: 120px;
+    }
+
+    .ui-front {
+        z-index: 1500 !important;
+    }
+
+    .border-3 {
+        border-width: 3px !important;
+    }
+
+    .k-grid-header .k-grid-header-wrap th.k-header {
+        text-align: center;
+        vertical-align: middle;
+    }
+
+    .noPadding td {
+        padding: 0;
+    }
+
+    .dx-datagrid-nowrap.dx-datagrid-headers .dx-header-row > td > .dx-datagrid-text-content {
+        white-space: normal;
+    }
+</style>
+<form id="submitMyForm" method="post" onsubmit="return SubmitTransferOrderForm(this)">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="RequestId" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.DocHeaderId" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.ActionType" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.ActionDate" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.UserDesc" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.Hide" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.TransferOrderStatusId" hidden />
+        <input asp-for="RequestTransferOrderHeaderDto.EntryDate" hidden />
+
+        <div class="" style="margin-top: 8px;">
+            <div class="border border-info border-3" style="padding:20px">
+
+                <div class="row" style="margin: 5px;">
+
+                    @if (Model.IsApprovalRequest)
+                    {
+
+                        <div class="col-3">
+                            <label>تاريخ المستند</label>
+                            <input asp-for="RequestTransferOrderHeaderDto.DocDate" type="text" class=" form-control datepicker" autocomplete="off" readonly="readonly" />
+                            <span class="text-danger" asp-validation-for="RequestTransferOrderHeaderDto.DocDate"></span>
+                        </div>
+
+                    }
+
+                    else
+                    {
+                        <div class="col-3">
+                            <label>تاريخ المستند</label>
+                            <input asp-for="RequestTransferOrderHeaderDto.DocDate" type="text" class=" form-control datepicker" autocomplete="off" />
+                            <span class="text-danger" asp-validation-for="RequestTransferOrderHeaderDto.DocDate"></span>
+                        </div>
+
+                    }
+
+                    @if (Model.RequestId == 0)
+                    {
+                        <div class="col">
+                            <label>من فرع</label>
+                            <select asp-for="RequestTransferOrderHeaderDto.FromBranchId" class="form-control" asp-items="Model.FromBranches.ToSelectListItem_Name(Model.RequestTransferOrderHeaderDto.FromBranchId)"><option selected disabled value="">--اختر الفرع--</option></select>
+                        </div>
+
+                        <div class="col">
+                            <label>إلى فرع</label>
+                            <!-- تم التعديل هنا لاستخدام Model.ToBranches -->
+                            <select asp-for="RequestTransferOrderHeaderDto.ToBranchId" class="form-control" asp-items="Model.ToBranches.ToSelectListItem_Name(Model.RequestTransferOrderHeaderDto.ToBranchId)"><option selected disabled value="">--اختر الفرع--</option></select>
+                        </div>
+                    }
+                    else
+                    {
+                        <input asp-for="RequestTransferOrderHeaderDto.FromBranchId" hidden />
+                        <input asp-for="RequestTransferOrderHeaderDto.ToBranchId" hidden />
+                        <div class="col">
+                            <label>من فرع</label>
+                            <select disabled="true" asp-for="RequestTransferOrderHeaderDto.FromBranchId" class="form-control" asp-items="Model.FromBranches.ToSelectListItem_Name(Model.RequestTransferOrderHeaderDto.FromBranchId)"><option selected disabled value="">--اختر الفرع--</option></select>
+                        </div>
+
+                        <div class="col">
+                            <label>إلى فرع</label>
+                            <select disabled="true" asp-for="RequestTransferOrderHeaderDto.ToBranchId" class="form-control" asp-items="Model.ToBranches.ToSelectListItem_Name(Model.RequestTransferOrderHeaderDto.ToBranchId)"><option selected disabled value="">--اختر الفرع--</option></select>
+                        </div>
+
+                    }
+                    <div class="col-3">
+                        <label>تاريخ الادخال : </label>
+                        <input asp-for="RequestTransferOrderHeaderDto.EntryDate" type="text" class="form-control" autocomplete="off" readonly="readonly" />
+                    </div>
+                </div>
+
+                @if (Model.IsApprovalRequest == false)
+                {
+                    <div class="row" style="margin: 5px;">
+                        <div class="col">
+                            <label>نوع الشحن</label>
+                            <select asp-for="RequestTransferOrderHeaderDto.ShipmentTypeId" name="ShipmentTypeId" class="form-control" asp-items="Model.ShipmentTypes.ToSelectListItemName(Model.RequestTransferOrderHeaderDto.ShipmentTypeId)"><option selected disabled value="">--اختر نوع الشحن--</option></select>
+                        </div>
+
+                        <div class="col">
+                            <label>الرقم المرجعى</label>
+                            <input class="form-control" type="text" autocomplete="off" asp-for="RequestTransferOrderHeaderDto.Reference" />
+                        </div>
+
+                    </div>
+
+                    <div class="row" style="margin: 5px">
+
+                        <div class="col">
+                            <label>ملاحظات</label>
+                            <input class="form-control" type="text" autocomplete="off" asp-for="RequestTransferOrderHeaderDto.Notes" />
+                        </div>
+
+                    </div>
+                }
+                else
+                {
+                    <div class="row" style="margin: 5px">
+
+                        <div class="col">
+                            <label>ملاحظات</label>
+                            <input class="form-control" type="text" autocomplete="off" asp-for="RequestTransferOrderHeaderDto.Notes" readonly="readonly" />
+                        </div>
+
+                    </div>
+
+                }
+
+            </div>
+
+            <div id="TableContainer" class=" k-rtl" style="margin: 8px;">
+                <div id="grid3" class="grid1" style="margin-top: 8px; "></div>
+                <div id="grid4" class="grid2" style="margin-top: 8px; "></div>
+            </div>
+
+        </div>
+        <div class="form-group" style="display: flex; justify-content: flex-end; margin: 8px">
+            <input class="btn btn-success submitShortCut" id="SubmitOrder" style="margin-right: 10px;" type="submit" value="حفظ" />
+            <input class="btn btn-danger cancelShortCut" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" id="changeCancel" />
+        </div>
+
+    </div>
+</form>
+
+
+<script>
+
+    var dxGrid4;
+    var IsQuotaExceeded = false;
+    var currentRowIndex = 0;
+    var ConsumerPrice;
+    var header;
+    var isExist = false;
+    var oldQuantity = 0, oldBonusQty = 0, oldTotal = 0, oldMainDiscountPercent = 0, oldAddedDiscountPercent = 0, tempOrderId = 0;
+    var tempOrder = @Model.TempOrder !== 0 ? @Model.TempOrder : 0;
+    var QuantityOnWay;
+    var StockQuantity;
+    var detail = [];
+    var currentRowData = null; // متغير جديد لحفظ بيانات الصف الحالي
+
+
+      var True = true;
+    var False = false;
+    var IsApprovalRequest = @Model.IsApprovalRequest;
+
+    if (IsApprovalRequest == true) {
+        $("#grid3").hide();
+    }
+    else {
+        $("#grid3").show();
+    }
+
+    $(document).ready(function () {
+        debugger;
+        DevExpress.config({
+            rtlEnabled: true
+        });
+
+        loadSOs();
+        $("#RequestTransferOrderHeaderDto_FromBranchId").on("change", function () {
+
+            var FromBranchId = $("#RequestTransferOrderHeaderDto_FromBranchId").val();
+            GetToBranches(FromBranchId);
+        });
+
+           function GetToBranches(fromBranchId) {
+        $.ajax({
+            url: "/TransferOrderRequest/GetToBranches/" + fromBranchId,
+            type: 'POST',
+            success: function (response) {
+                $('#RequestTransferOrderHeaderDto_ToBranchId').empty();
+                $.each(response.data, function (index, element) {
+                    $('#RequestTransferOrderHeaderDto_ToBranchId').append('<option value=' + element.BaseId + '>' + element.NameArab + '</option>');
+                });
+                loadSOs(fromBranchId);
+            },
+            error: function (response) {
+                $('#RequestTransferOrderHeaderDto_ToBranchId').empty();
+            }
+
+        });
+    }
+
+        function loadSOs() {
+            $("#grid3").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("ReadFilterDx", "TransferOrderRequest")',
+                    loadParams: { SoDocDate: moment($("#RequestTransferOrderHeaderDto_DocDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"), BranchId: $("#RequestTransferOrderHeaderDto_FromBranchId").val()},
+                    onBeforeSend: function(operation, ajaxSettings) {
+                    }
+                }),
+                onToolbarPreparing: function(e) {
+                    var toolbarItems = e.toolbarOptions.items;
+                    $.each(toolbarItems,
+                        function(_, item) {
+                            if (item.name == "saveButton" || item.name == "revertButton") {
+                                item.visible = false;
+                            }
+                        });
+                },
+                editing: {
+                    mode: "batch",
+                    editEnabled: true,
+                    allowUpdating: true,
+                    selectTextOnEditStart: true,
+                    startEditAction: "click",
+                    editOnKeyPress: true
+                },
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                 columnAutoWidth: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+              onFocusedCellChanged: function(e) {
+                  debugger;
+                    //  currentRowIndex = e.row.rowIndex;
+
+                },
+                onKeyDown: function(e) {
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 500,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+
+                },
+                onEditingStart: function (e) {
+                    debugger;
+                    ConsumerPrice = e.data.ConsumerPrice;
+                    QuantityOnWay = e.data.QuantityOnWay;
+                    StockQuantity = e.data.StockAccount;
+                },
+                onEditingEnd: function(e) {
+                },
+                onFocusedCellChanging: function(e) {
+                },
+                 stateStoring : {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "TransferOrderMainDxDataGrid"
+                    },
+                onRowPrepared: function(info) {
+                    if (info.rowType === 'data') {
+                        if (info.data.IsDeficient === true)
+                            info.rowElement.css('background', 'burlywood');
+                    }
+                },
+
+                onRowValidating: function(e) {
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                filterBuilder: {
+                    customOperations: [
+                        {
+                            name: "anyof",
+                            caption: "ddddddd"
+                        }
+                    ]
+                },
+                columns: [
+                    {
+                        dataField: "SectionName",
+                        caption: "القسم الرئيسى",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "MainItemName",
+                        caption: "القسم الفرعى",
+                        //width: "120px",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "SubItemName",
+                        caption: "مجموعة الصنف",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    { dataField: "NoVat", caption: "خاضع للضريبة؟", visible: false, allowEditing: false },
+                    { dataField: "ItemId", caption: "كود الصنف", allowEditing: false, dataType: "number", },
+                    { dataField: "ItemCostPrice", caption: "سعر التكلفة", allowEditing: false, dataType: "number", visible: false},
+                    { dataField: "ItemName", caption: "الصنف ع", allowEditing: false, cssClass: "alignLeft", visible: false},
+                    { dataField: "ItemNameEng", caption: "الصنف E", allowEditing: false, cssClass: "alignLeft" },
+                    { dataField: "StockAccount", caption: "الرصيد فى المخزن", allowEditing: false, dataType: "number" },
+                    { dataField: "PriceDate", caption: "تاريخ السعر", allowEditing: false, dataType: "date", visible: false },
+                      { dataField: "IsPromoted", caption: "عرض ؟", allowEditing: false },
+                    {
+                        dataField: "VendorName",
+                        caption: "المصنع",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "ActiveIngredientName",
+                        caption: "المادة الفعالة",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    { dataField: "BuyMainPackageName", caption: "اسم الوحده", allowEditing: false, dataType: "string" },
+                    {
+                        dataField: "BuyMainPackageId",
+                        caption: "كود الوحده",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "number"
+                    },
+                    {
+                        dataField: "BuySubPackageName",
+                        caption: "محتوي وحده الشراء",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "BuyTradeTypeName",
+                        caption: "نوع التداول للشراء",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "MedicineFormName",
+                        caption: "الشكل",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "ScientificGroupName",
+                        caption: "المجموعة العلمية",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "ScientificName",
+                        caption: "الاسم العلمي",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "SellMainPackageName",
+                        caption: "وحده بيع",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "SellSubPackageName",
+                        caption: "محتوي وحده البيع",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    {
+                        dataField: "SellTradeTypeName",
+                        caption: "نوع التداول للبيع",
+                        visible: false,
+                        allowEditing: false,
+                        dataType: "string"
+                    },
+                    { dataField: "IsDeficient", caption: "نواقص", visible: false, allowEditing: false },
+                    {
+                        dataField: "ConsumerPrice",visible: false,
+                        dataType: "number",
+                        caption: "سعر الجمهور",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+                        allowEditing: false
+                    },
+
+                      {
+                        dataField: "QuantityOnWay",
+                        dataType: "number",
+                        caption: "كمية فى الطريق",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 2
+                        },
+                        allowEditing: false
+                    },
+                    {
+                        dataField: "Quantity",
+                        dataType: "number",
+                        cssClass: "ColumnsAutomatic",
+                        caption: "الكمية",
+                        //width: "60px",
+                        format: {
+                            type: "fixedPoint",
+                            precision: 0
+                        },
+                        setCellValue: function(rowData, value) {
+                            debugger;
+                            if (value < 0) {
+                                $.alert({
+                                    title: 'عفواً',
+                                    content: 'القيمة يجب ان تكون اكبر من  صفر'
+                                });
+                                return false;
+                            }
+
+
+                            else {
+                                 if (value > (StockQuantity + QuantityOnWay)) {
+                                    $.alert({
+                                        title: "عفوا",
+                                        content: "عفوا لا يجب تعدى الكمية المتاحة "
+                                    });
+                                    return false;
+                                }
+                                else {
+                                    rowData.Quantity = value;
+                                }
+                            }
+                        }
+                    },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon:"fas fa-arrow-down",
+                                hint: "اضافة F7",
+                                onClick: function (e) {
+                                    // تمرير بيانات الصف مباشرة
+                                    addRow(e.row.data, e.row.rowIndex);
+                                }
+                            }
+                        ]
+                    }
+                ]
+
+            });
+
+        }
+
+    @if (Model.TransferOrderDetails == null)
+    {
+        @:var grid4 = [];
+    }
+    else
+    {
+        @:var grid4 =@Html.Raw(JsonConvert.SerializeObject(Model.TransferOrderDetails));
+    }
+
+        function resolveAfter2Seconds() {
+            return new Promise(resolve => {
+                setTimeout(() => {
+                    resolve('resolved');
+                }, 600);
+            });
+        }
+
+        var store = new DevExpress.data.CustomStore({
+            load: async function(loadOptions) {
+                debugger;
+                     await resolveAfter2Seconds();
+                return grid4;
+            },
+            insert: function (values) {
+                return $.ajax({
+                    url: '@Url.Action("SaveDx", "SellOrderRequest")',
+                    dataType: "json",
+                    method: "POST",
+                    data: {SellOrderVm : JSON.stringify(grid4)}
+                });
+            }
+
+        });
+
+
+        dxGrid4 = $("#grid4").dxDataGrid({
+            dataSource: store,
+            onToolbarPreparing: function(e) {
+                var toolbarItems = e.toolbarOptions.items;
+                $.each(toolbarItems,
+                    function(_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+            },
+            showBorders: true,
+            showRowLines: true,
+            showColumnLines: true,
+            rowAlternationEnabled: true,
+            selection: {
+                mode: "single"
+            },
+            stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "SellOrderSaveDxDataGrid"
+                },
+            allowColumnResizing: true,
+            columnResizingMode: "nextColumn",
+            onKeyDown: function (e) {
+
+            },
+
+            //focusedRowEnabled: true,
+            filterRow: { visible: true },
+            headerFilter: { visible: true },
+            //remoteOperations: { sorting: true, paging: true, filtering: true },
+            scrolling: {
+                mode: 'infinite',
+                preloadEnabled: false
+            },
+            paging: { pageSize: 20000 },
+            // pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+            filterPanel: {
+                visible: true
+            },
+            onRowUpdated: function(e) {
+                debugger;
+                //alert("onRowUpdated");
+            },
+            onEditingStart: function(e) {
+                debugger;
+                //alert("onEditingStart");
+            },
+            onEditingEnd: function(e) {
+                debugger;
+                //alert("onEditingEnd");
+            },
+            onRowUpdating: function(e) {
+                debugger;
+                //alert("onRowUpdating");
+            },
+
+            filterSyncEnabled: false,
+            //   columnChooser: { enabled: true },
+            filterBuilder: {
+                customOperations: [
+                    {
+                        name: "anyof",
+                        caption: "ddddddd"
+                    }
+                ]
+
+            },
+            columns: [
+                { dataField: "ItemId", caption: "كود الصنف", allowEditing: false, dataType: "number" },
+                { dataField: "ItemName", caption: "الصنف ع", allowEditing: false, cssClass: "alignLeft", visible: false},
+                { dataField: "ItemNameEng", caption: "الصنف E", allowEditing: false, cssClass: "alignLeft" },
+                {
+                    dataField: "Price", caption: "سعر الجمهور", allowEditing: false, dataType: "number",visible: false,
+                    format: {
+                        type: "fixedPoint",
+                        precision: 2
+                    }
+                },
+                { dataField: "Quantity", caption: "الكمية",  dataType: "number",
+                    format: {
+                        type: "fixedPoint",
+                        precision: 0
+                    }
+                },
+                      { dataField: "TempOrder", caption: "TempOrder" , visible: false},
+                {
+                    type: "buttons",
+                    buttons: [
+                        {
+                            icon:"fas fa-trash",
+                            hint: "حذف",
+                            onClick: function (e) {
+                                removeRow(e.row.data.ItemId,e.row.data.TempOrder);
+                            }
+                        }
+                    ]
+                }
+
+            ],
+            summary: {
+                totalItems: [{
+                        column: "ItemId",
+                        summaryType: "count",
+                        displayFormat: "{0}"
+                },
+                    {
+                        column: "Quantity",
+                        summaryType: "sum",
+                        valueFormat: 'fixedPoint',
+                        precision: '2',
+                        displayFormat: "{0}"
+                    }
+                ]
+            }
+        }).dxDataGrid('instance');
+
+
+       // Function معدلة - تستقبل بيانات الصف مباشرة
+       function addRow(rowData, rowIndex) {
+            debugger;
+
+            // حفظ بيانات الصف الحالي
+            currentRowData = rowData;
+            currentRowIndex = rowIndex;
+
+            var itemId = rowData.ItemId;
+            var quantity = rowData.Quantity;
+
+            // التحقق من الكمية
+            if (quantity == null || quantity == undefined || quantity <= 0) {
+                $.alert({
+                    title: "عفوا",
+                    content: "الكمية صفر !"
+                });
+                return;
+            }
+
+            // التحقق من وجود الصنف
+            if (grid4.length > 0) {
+                checkIfItemExist(itemId);
+                if (isExist == false) {
+                    tempOrder++;
+                    tempOrderId = tempOrder;
+                    Push$Grid(false, tempOrder);
+                } else {
+                    askToEdit(quantity, itemId);
+                }
+            } else {
+                tempOrder++;
+                tempOrderId = tempOrder;
+                Push$Grid(false, tempOrder);
+            }
+        }
+
+
+        // Function معدلة - تستخدم بيانات الصف المحفوظة
+        function Push$Grid(isUpdate, tempOrder) {
+            debugger;
+
+            // استخدام currentRowData بدلاً من قراءة من Grid
+            var detail = {
+                ItemId: currentRowData.ItemId,
+                ItemName: currentRowData.ItemName,
+                ItemNameEng: currentRowData.ItemNameEng,
+                PackageName: currentRowData.BuyMainPackageName,
+                PackageId: currentRowData.BuyMainPackageId,
+                Price: currentRowData.ConsumerPrice,
+                Quantity: currentRowData.Quantity,
+                TempOrder: tempOrder,
+                CostPrice: 0
+            };
+
+            grid4.push(detail);
+
+            $.notify("تم الاضافة", {
+                globalPosition: "top center",
+                className: "success"
+            });
+
+            $('#grid4').dxDataGrid('instance').refresh();
+            sendTempData(detail, isUpdate, tempOrderId);
+        }
+
+
+          function checkIfItemExist(itemId) {
+                isExist = false;
+                var grid = $("#grid4").dxDataGrid('instance');
+
+                for (var i = 0; i < grid.totalCount(); i++) {
+                    var itemIdGrid = grid.cellValue(i, "ItemId");
+                    if (itemId == itemIdGrid) {
+                        isExist = true;
+                        break;
+                    }
+                    else {
+                        continue;
+                    }
+                }
+        }
+
+         function askToEdit(quantity,itemId)
+         {
+             debugger;
+             getOldData(itemId); // Get Old Values From Grid4 Before Update
+             $.confirm({
+                 icon: 'fa fa-search-plus',
+                                title: 'هل تريد تعديل هذا الصنف ؟',
+                                content: '<table style="direction:rtl" class="table table-bordered"><thead><tr><th scope="col">#</th><th scope="col">القيمة الحالية</th><th scope="col">بدلا من </th></tr></thead><tbody><tr><th scope="row">الكمية</th><td>' + quantity + '</td><td>' + oldQuantity + '</td></tbody ></table > ',
+                type: 'green',
+                draggable: true,
+                typeAnimated: true,
+                buttons: {
+                    cancel: {
+                        text: 'انهاء',
+                        action: function () {
+                        }
+                    },
+                    formSubmit: {
+                        text: 'تعديل',
+                        btnClass: 'btn-green',
+                        action: function () {
+                            debugger;
+                             removeRowAndKeepTemp(itemId);
+                            Push$Grid(true,tempOrderId);
+                        }
+                    }
+                }
+             });
+          }
+
+        function removeRow(ItemId,tempOrderId) {
+            debugger;
+          //  var dataGrid = $('#grid4').dxDataGrid('instance');
+
+            var RequestId = @Model.RequestId;
+            grid4.forEach(function (item, index) {
+                if (item.ItemId == ItemId) {
+                    grid4.splice(index, 1);
+                }
+            });
+            $('#grid4').dxDataGrid('instance').refresh();
+
+
+            if (RequestId == 0) {
+                if (grid4.length > 0) {
+                    removeTemp(tempOrderId);
+                } else {
+                    clearTempData();
+                }
+            }
+            $.notify("تم الحذف بنجاح",
+                {
+                    globalPosition: "top center",
+                    className: "success"
+                });
+        }
+
+             function removeRowAndKeepTemp(itemId) {
+            debugger;
+            grid4.forEach(function (item, index) {
+                if (item.ItemId == itemId) {
+                    grid4.splice(index, 1);
+                }
+            });
+            $('#grid4').dxDataGrid('instance').refresh();
+        }
+
+        function buildHeader() {
+            debugger;
+            header = {
+                DocDate: moment($("#RequestTransferOrderHeaderDto_DocDate").val(), "DD/MM/YYYY").format("YYYY/MM/DD"),
+                Reference: $('#RequestTransferOrderHeaderDto_Reference').val(),
+                FromBranchId: $('#RequestTransferOrderHeaderDto_FromBranchId').val(),
+                ToBranchId: $('#RequestTransferOrderHeaderDto_ToBranchId').val(),
+                ShipmentTypeId: $('#RequestTransferOrderHeaderDto_ShipmentTypeId').val(),
+                Closed: false,
+                Notes: $('#RequestTransferOrderHeaderDto_Notes').val(),
+                DocHeaderId: $('#RequestTransferOrderHeaderDto_DocHeaderId').val(),
+                ActionType: $('#RequestTransferOrderHeaderDto_ActionType').val(),
+                ActionDate: $('#RequestTransferOrderHeaderDto_ActionDate').val(),
+                EntryDate: $('#RequestTransferOrderHeaderDto_EntryDate').val(),
+                UserDesc: $('#RequestTransferOrderHeaderDto_UserDesc').val(),
+                Hide: $('#RequestTransferOrderHeaderDto_Hide').val(),
+                //EntryDate: moment($('#RequestTransferOrderHeaderDto_EntryDate').val(),"DD/MM/YYYY").format("YYYY/MM/DD"),
+                TransferOrderStatusId: $("#RequestTransferOrderHeaderDto_TransferOrderStatusId").val()
+
+            };
+        }
+
+
+        function getOldData(itemId) {
+            var grid = $("#grid4").dxDataGrid('instance');
+
+            for (var i = 0; i < grid.totalCount(); i++) {
+            var itemIdGrid = grid.cellValue(i, "ItemId");
+
+                if (itemIdGrid == itemId) {
+                    oldQuantity = grid.cellValue(i, "Quantity");
+                    oldBonusQty = grid.cellValue(i, "BonusQuantity");
+                    oldTotal = oldQuantity + oldBonusQty;
+                    oldMainDiscountPercent = grid.cellValue(i, "MainDiscountPercent");
+                    oldAddedDiscountPercent = grid.cellValue(i, "AddedDiscountPercent");
+                      tempOrderId = grid.cellValue(i, "TempOrder");
+                    break;
+                } else {
+                    continue;
+                }
+            }
+        }
+
+
+        function sendTempData(detail , isUpdate , tempOrderId) {
+            debugger;
+            buildHeader();
+            $.ajax({
+                url: "/TransferOrderRequest/SendTemp",
+                type : 'POST',
+                data: {Header: JSON.stringify(header), Detail: JSON.stringify(detail) , TempOrder : tempOrderId , IsUpdate : isUpdate },
+                success: function (result) {
+
+                },
+                error: function(result) {
+                }
+            });
+        }
+           $(".datepicker").datepicker({
+            dateFormat: "dd/mm/yy",
+            showButtonPanel: true,
+            changeMonth: true,
+            changeYear: true,
+            showOtherMonths: true,
+            selectOtherMonths: true
+            //,yearRange: "1930:2020"
+        });
+
+
+         function removeTemp(tempOrderId) {
+            $.ajax({
+                url: "/TransferOrderRequest/RemoveTemp",
+                type : 'POST',
+                data: {tempOrder: tempOrderId},
+                success: function (result) {
+
+                },
+                error: function(result) {
+                }
+            });
+        }
+
+
+             $('div')
+            .each(function(){ // loop through all matched elements
+                $(this).removeAttr("tabindex");
+            });
+
+
+          function clearTempData() {
+            $.ajax({
+                url: "/TransferOrderRequest/ClearTempData",
+                type : 'POST',
+                data: {},
+                success: function (result) {
+
+                },
+                error: function(result) {
+                }
+            });
+        }
+
+        $("#SubmitOrder").click(function (e) {
+            IsQuotaExceeded = false;
+            debugger;
+            e.preventDefault();
+
+              if ($("#RequestTransferOrderHeaderDto_FromBranchId").val() == 0 || $("#RequestTransferOrderHeaderDto_FromBranchId").val() == null) {
+                $.alert({
+                    title: "عفوا",
+                    content: "من فضلك اختر الفرع المحول منه"
+
+                });
+                return false;
+            }
+
+             else if ($("#RequestTransferOrderHeaderDto_ToBranchId").val() == 0 || $("#RequestTransferOrderHeaderDto_ToBranchId").val() == null) {
+                $.alert({
+                    title: "عفوا",
+                    content:"من فضلك اختر الفرع المحول إليه"
+
+                });
+                return false;
+            }
+
+            else if ($('#RequestTransferOrderHeaderDto_ShipmentTypeId').val() == 0 || $('#RequestTransferOrderHeaderDto_ShipmentTypeId').val() == undefined || $('#RequestTransferOrderHeaderDto_ShipmentTypeId').val() == null) {
+                $.alert({
+                    title: "عفوا",
+                    content: "برجاء إدخال نوع الشحن"
+
+                });
+                return false;
+             }
+
+             else if ($('#grid4').dxDataGrid('instance').getDataSource().items().length == 0) {
+                 $.alert({
+                     title: "عفوا",
+                     content: "لم يتم إدخال أصناف حتى الان"
+
+                 });
+                 return false;
+             }
+
+            else {
+                debugger;
+                //submit all
+                //get Header
+                buildHeader();
+
+                var item = {};
+                var ser = 0;
+                var griItems = $('#grid4').dxDataGrid('instance').getDataSource().items();
+                $.each(griItems, function (key, value) {
+                    debugger;
+                    ser = ser + 1;
+                    item.Serial = ser;
+                    $.each(value, function (key, value) {
+                        if (key == 'ItemName' || key == 'PackageName' || key== 'Serial')
+                        { return; }
+                        else if (key == 'ItemValue')
+                            item.TotalValue = value;
+                        else if (key == 'ValueAfterTaxes')
+                            item.NetAfterTax = value;
+                        else
+                            Object.defineProperty(item, "" + key + "", {
+                                value: value, writable: true, enumerable: true
+                                , configurable: true
+                            });
+                    });
+                   detail.push(item);
+                    item = {};
+                });
+                  sendPost();
+            }
+        });
+        function sendPost() {
+            $.post("/TransferOrderRequest/Save", { RequestId: $('#RequestId').val(), TransferOrderHeaderTypeVm: header, TransferOrderDetailsTypes: detail }, function (data) {
+                if (data.success == true) {
+                    // var notifcations = data.notificationsList;
+                    // for (var i = 0; i < notifcations.length; i++) {
+                    //     var object = {
+                    //         OtherId: notifcations[i].OtherId,
+                    //         Subject: notifcations[i].Subject,
+                    //         Body: notifcations[i].Body,
+                    //         IsAdd: notifcations[i].IsAdd,
+                    //         BaseId: notifcations[i].BaseId,
+                    //         UnViewedCount: notifcations[i].UnViewedCount,
+                    //         UserId: notifcations[i].UserId
+                    //     }
+                    //     InvokeSignalRMethod(true, object);
+                    // }
+                    $('.modal').slice(-1).remove();
+                    $('.modal-backdrop').slice(-1).remove();
+                    $('body').removeClass('modal-open');
+                    dataTable.refresh();
+                    clearTempData();
+                    Swal.fire(
+                        'تهانينا',
+                        data.message,
+                        'success'
+                    );
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'عفواً',
+                        text: data.message
+                    });
+                    dataTable.refresh();
+                }
+            });
+        }
+
+
+    });
+
+</script>

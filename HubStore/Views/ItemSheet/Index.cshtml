@@ -1,0 +1,358 @@
+﻿@model CoreOne.HubStore.ViewModels.ItemSheetVm;
+@{
+    ViewBag.Title = "حركة صنف";
+}
+@if (Model.ItemId == null)
+{
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+else
+{
+    Layout = null;
+}
+
+<div dir="rtl">
+    <div class="container-fluid" dir="rtl" lang="ar" style="margin: 10px;" id="itemSheetDiv">
+        <div class="" style="margin-top: 8px;">
+            <div class="border border-info border-3" style="padding:20px;">
+                <input type="hidden" asp-for="TransactionTypeId" id="transactionTypeId"/>
+
+                <div class="row">
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label class="col-form-label  ">من تاريخ</label>
+                            <input id="FromDate" type="text" class=" form-control datePicker" asp-for="FromDate" autocomplete="off" />
+                            <span id="fDateValidation" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="form-group">
+                            <label class="col-form-label  ">الى تاريخ</label>
+                            <input id="ToDate" type="text" class=" form-control datePicker" asp-for="ToDate" autocomplete="off" />
+                            <span id="tDateValidation" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label class="col-form-label  ">كود المخزن</label>
+                            <input id="BranchId" name="BranchId" asp-for="BranchId" type="text" class="form-control" autocomplete="off" />
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="form-group">
+                            <label class="col-form-label  ">اسم المخزن</label>
+                            <input id="BranchName" name="BranchName" asp-for="BranchName" type="text" class="form-control" autocomplete="off" onkeydown="getItemName()" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-2">
+                        <div class="form-group">
+                            <label class="col-form-label  ">الكود</label>
+                            <input id="itemId" type="text" asp-for="ItemId" class="form-control" autocomplete="off" onkeydown="getItemId()" />
+                            <span id="itemIdValidation" class="text-danger"></span>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="form-group">
+                            <label class="col-form-label  ">اسم الصنف</label>
+                            <input id="itemName" type="text" asp-for="ItemName" class="form-control" autocomplete="off" onkeydown="getItemName()" />
+                            <span id="itemNameValidation" class="text-danger"></span>
+                        </div>
+                    </div>
+
+
+                    <div class="col-1">
+                        <div class="form-group">
+                            <input class="btn btn-success" style="margin-top:38px" id="getItemSheet" type="submit" value="عرض" onClick="getData()" />
+                        </div>
+                    </div>
+
+                    <div class="col-1">
+                        <div class="form-group">
+                            <input class="btn btn-primary" style="display:none;margin-top:38px" id="Print1" type="submit" value="طباعة" />
+                        </div>
+                    </div>
+
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="TableContainer">
+        <div id="itemTransactionGrid"></div>
+    </div>
+
+    @if (Model.ItemId != null)
+    {
+        <div class="form-group row" style="display: flex; justify-content: flex-end; margin-top: 3px; margin-left: 10px;" dir="rtl">
+            <input class="btn btn-primary" style="margin-right: 10px;" type="button" value="طباعة" id="Print2" />
+            <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="خروج" />
+        </div>
+    }
+
+</div>
+<script>
+
+
+    var DataGrid;
+    function getItemId() {
+
+        var idInput = $("#itemName");
+        $("#itemId").autocomplete({
+            source: function (request, response) {
+                $.get("/ItemSheet/GetItemId/", { term: request.term }, response);
+                debugger;
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(idInput).val(ui.item.ItemName);
+            }
+        });
+    };
+
+
+    function getItemName() {
+        var idInput = $("#itemId");
+        $("#itemName").autocomplete({
+            source: function (request, response) {
+                $.get("/ItemSheet/GetItemName/", { term: request.term }, response);
+                debugger;
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(idInput).val(ui.item.ItemId);
+            }
+        });
+    };
+
+
+
+    $(".datePicker").datepicker({
+        dateFormat: "dd/mm/yy",
+        showButtonPanel: true,
+        changeMonth: true,
+        changeYear: true,
+        showOtherMonths: true,
+        selectOtherMonths: true});
+
+    //$("#fDate").dxDateBox({
+    //    value: Date.now(),
+    //    type: "date",
+    //    displayFormat: "dd/MM/yyyy",
+    //    useMaskBehavior: true,
+    //    onValueChanged: function (data) {
+    //        debugger;
+    //        fDate = new Date(data.value);
+    //    }
+    //});
+    //$("#tDate").dxDateBox({
+    //    value: Date.now(),
+    //    type: "date",
+    //    displayFormat: "dd/MM/yyyy",
+    //    useMaskBehavior: true,
+    //    onValueChanged: function(data) {
+    //        tDate = new Date(data.value) ;
+    //    }
+    //});
+
+
+    function getData() {
+
+        $("#Print1").show();
+
+        var itemId = $("#itemId").val();
+        var fDate = moment($("#FromDate").val(), "DD/MM/YYYY");
+        var tDate =  moment($("#ToDate").val(), "DD/MM/YYYY");
+        debugger;
+        if (itemId == "") {
+            $("#itemNameValidation").text = "ادخل كود الصنف";
+        } else if (fDate == "") {
+            $("#fDateValidation").text = "ادخل تاريخ البداية";
+
+        } else if (tDate == "") {
+            $("#tDateValidation").text = "ادخل تاريخ النهاية";
+        } else {
+
+
+
+
+            DataGrid = $("#itemTransactionGrid").dxDataGrid({
+                dataSource: DevExpress.data.AspNet.createStore({
+                    loadUrl: '@Url.Action("GetTransactions", "ItemSheet")',
+                    loadParams: { itemId: itemId, fDate: fDate.toISOString(), tDate: tDate.toISOString(), branchId: $("#BranchId").val(), transactionTypeId: $("#transactionTypeId").val()}
+                    //onBeforeSend: function (operation, ajaxSettings) {
+                    //    mySupplierId = $("#supplierId").val();
+                    //    // operation - any of "load", "update", "insert", "delete"
+                    //    // ajaxSettings - http://api.jquery.com/jquery.ajax/
+
+                    //}
+                }),
+
+
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                //keyExpr: "BaseId",
+                allowColumnResizing: true,
+                columnResizingMode: "nextColumn",
+                "export": {
+                    enabled: JSON.parse(('@Model.UserCanDoDto.ExportExcel').toLowerCase()),
+                    fileName: "ItemsSheet"
+                    // allowExportSelectedData: true
+                },
+                selection: {
+                    mode: "single"
+                },
+                filterRow: { visible: true },
+                columnAutoWidth: true,
+                headerFilter: { visible: true },
+                columnSelector: true,
+                sorting: {
+                    mode: "none"
+                },
+                height: 700,
+                paging: { pageSize:8 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                filterSyncEnabled: false,
+                columnChooser: { enabled: true },
+                columns: [
+                    { dataField: "TransactionType", caption: "الحركة"},
+                    { dataField: "BaseId", caption: "رقم الحركة"},
+                    { dataField: "BranchId", caption: "كود المخزن" ,visible: false},
+                    { dataField: "BranchName", caption: "المخزن"},
+                    { dataField: "DocDate", caption: "التاريخ"  , dataType: 'date', format: "dd/MM/yyyy"},
+                    { dataField: "SupplierClientId", caption: "كود"},
+                    { dataField: "SupplierClientName", caption: "اسم"},
+                    { dataField: "Remarks", caption: "بيان"},
+                    { dataField: "ItemPackageId", caption: "كود الفئه", visible: false},
+                    { dataField: "ItemPackageName", caption: "الفئه"},
+
+                    {
+                        dataField: "InQuantity", caption: "كمية واردة",
+                        calculateDisplayValue: function(rowData) {
+                            if (rowData["InQuantity"] == 0) {
+                                return "";
+                            }
+                            return rowData["InQuantity"];
+                        }  },
+                    {
+                        dataField: "OutQuantity", caption: "كمية منصرفة",
+                        calculateDisplayValue: function(rowData) {
+                            if (rowData["OutQuantity"] == 0) {
+                                return "";
+                            }
+                            return rowData["OutQuantity"];
+                        }
+                    },
+                    { dataField: "Balance", caption: "الرصيد" },
+                    { dataField: "EntryDate", caption: "تاريخ الادخال", dataType: 'date', format: "dd/MM/yyyy HH:mm:ss"},
+                    { dataField: "UserData", caption: "المستخدم"}
+
+                ]
+            });
+
+
+        }
+        debugger;
+
+
+
+    }
+
+
+    $("#Print1").on("click",
+        function() {
+            printMyData();
+        });
+    $("#Print2").on("click",
+        function() {
+            printMyData();
+        });
+
+    function printMyData() {
+        var itemId = $("#itemId").val();
+        var fDate =  moment($("#FromDate").val(), "DD/MM/YYYY");
+        var tDate =  moment($("#ToDate").val(), "DD/MM/YYYY");
+        $.ajax({
+            type: "POST",
+            url: "/ItemSheet/GetTransactions/",
+            data: { itemId : itemId, fDate: fDate.toISOString() , tDate: tDate.toISOString() , branchId : $("#BranchId").val(),IsPrint: 1 },
+            success: function (result) {
+                debugger;
+
+                $('#TableContainer').append('<div id="partialViewContainer"></div>');
+
+                var par = $('#partialViewContainer').html(result);
+                var formDiv = $('<div/>');
+                if (formDiv.empty()) {
+                    debugger;
+                    formDiv.html(par);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+
+                }
+
+            }
+
+        });
+    }
+
+
+
+    $(document).on('keydown', '#BranchName', function (e) {
+        var idInput = $("#BranchId");
+        $("#BranchName").autocomplete({
+            source: function (request, response) {
+                $.get("/ItemSheet/GetBranchName/", { term: request.term }, response);
+                debugger;
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(idInput).val(ui.item.BranchId);
+            }
+        });
+
+    });
+
+    $(document).on('keydown', '#BranchId', function (e) {
+        var nameInput = $("#BranchName");
+        $("#BranchId").autocomplete({
+            source: function (request, response) {
+                debugger;
+                $.get("/ItemSheet/GetBranchId/", { term: request.term }, response);
+            },
+            minLength: 1,
+            select: function (event, ui) {
+                debugger;
+                $(nameInput).val(ui.item.BranchName);
+            }
+        });
+    });
+
+
+    $('div')
+        .each(function(){ // loop through all matched elements
+            $(this).removeAttr("tabindex");
+        });
+</script>

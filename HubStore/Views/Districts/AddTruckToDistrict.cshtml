@@ -1,0 +1,37 @@
+﻿@model CoreOne.HubStore.ViewModels.DistrictTruckVm;
+
+@{
+    Layout = null;
+}
+
+<form method="post" asp-controller="Districts" asp-action="AddTruckToDistrict" onsubmit="return SubmitTruckDistrictForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <input asp-for="BaseId" hidden />
+
+      
+        <div class="form-group">
+            <label class="col-form-label">العربات</label>
+            <div class="input-group">
+                @Html.ListBoxFor(m => m.SelectedValues, Model.AllValues, new { @class = "form-control selectpicker" })
+                <span class="text-danger " asp-validation-for="DistrictTruck.TruckId"></span>
+            </div>
+        </div>
+
+    </div>
+
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+    </div>
+</form>
+
+
+<script type="text/javascript">
+
+    $("#SelectedValues").kendoMultiSelect({
+        autoClose: false
+    }).data("kendoMultiSelect");
+
+</script>

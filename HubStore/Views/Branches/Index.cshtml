@@ -1,0 +1,304 @@
+﻿@{
+    ViewBag.Title = "تكويد مخازن";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+@*@model CoreOne.CRM.Dtos.UserCanDoDto;*@
+
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+    @*<h2 class="text-center" style="color: indigo">تكويد الفروع</h2>
+        <div style="display: flex; justify-content: flex-end">
+            <a class="btn btn-success" id="btn-show" style="margin-bottom: 10px;" onclick="PopupBranchForm('@Url.Action("Save","Branches")')"><i class="fas fa-plus" style="margin-right: 2px;"></i>إضافة</a>
+        </div>*@
+
+
+    <div id="TableContainer" class=" k-rtl">
+        @*<table id="dataTable" class="table table-striped table-bordered" style="width:100%" dir="rtl" lang="ar">
+                <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>المخزن بالعربية</th>
+                        <th>المخزن بالانجليزية</th>
+                        <th>الدولة</th>
+                        <th>المدينة</th>
+                        <th>المنطقة</th>
+                        <th class="no-sort">العنوان</th>
+                        <th class="no-sort">الهاتف</th>
+                        <th class="no-sort">البريد الالكتروني</th>
+                        <th class="no-sort">ملاحظات</th>
+                        <th class="no-sort"></th>
+                        <th class="no-sort"></th>
+                        <th class="no-sort"></th>
+                    </tr>
+                </thead>
+            </table>*@
+        <div style="padding-top:20px">
+
+            <div id="grid"></div>
+        </div>
+    </div>
+</div>
+
+
+
+@section Scripts{
+
+
+    <script>
+        var dataTable;
+        $(function () {
+
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var branch = DevExpress.data.AspNet.createStore({
+                loadUrl: "@Url.Action("ReadDx", "Branches")"
+
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: branch
+                },
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "items"
+                    // allowExportSelectedData: true
+                },
+                  stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "BranchesDxDataGrid"
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                selection: {
+                    mode: "single"
+                },
+                onToolbarPreparing: function (e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupBranchForm('@Url.Action("Save", "Branches")') }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                filterSyncEnabled: false,
+                selectByClick: true,
+                columnChooser: { enabled: true },
+                filterBuilder: {
+                    customOperations: [
+                        {
+                            name: "anyof",
+                            caption: "ddddddd"
+                        }
+                    ]
+                },
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "Name_Arab", caption: "الاسم"},
+                    { dataField: "Name_Eng", caption: "الاسم بالانجليزية" },
+                    { dataField: "CountryId", caption: "كود الدولة" , visible: false },
+                    { dataField: "CountryName", caption: "الدولة" },
+                    { dataField: "CityId", caption: "كود المدينة" , visible: false },
+                    { dataField: "CityName", caption: "المدينة" },
+                    { dataField: "DistrictId", caption: "كود المنطقة" , visible: false },
+                    { dataField: "DeliveryDays", caption: "عدد أيام التوصيل" , visible: false },
+                    { dataField: "NoReplenishment", caption: "لا يدخل في تجديد الرصيد" , visible: false },
+                    { dataField: "DistrictName", caption: "المنطقة" },
+                    { dataField: "Address" , caption: "العنوان"},
+                    { dataField: "Phone" , caption: "الهاتف"},
+                    { dataField: "Email" ,caption: "البريد الالكتروني"},
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupBranchForm('@Url.Action("Save", "Branches")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-phone",
+                                hint: "جهات الاتصال",
+                                onClick: function(e) {
+                                    PopupContractInfoIndex('@Url.Action("BranchContractInfoIndex", "Branches")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupBranchForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+        function PopupContractInfoIndex(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: true,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitBranchForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function (data) {
+                        if (data.status) {
+                            debugger;
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            //dataTable.ajax.reload();
+                            $("#grid").dxDataGrid('instance').refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف المخزن",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function (result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Branches")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    //dataTable.ajax.reload();
+                                  $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+
+                                } else {
+                                  $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,409 @@
+﻿@using Microsoft.AspNetCore.Http
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - HubStore</title>
+
+    <environment include="Development">
+
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.common.min.css" rel="stylesheet" />
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.blueopal.min.css" rel="stylesheet" />
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.rtl.min.css" rel="stylesheet" />
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.blueopal.mobile.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="~/css/site1.css" />
+        <link href="~/css/rtl/bootstrap.min.css" rel="stylesheet" />
+        <link href="~/lib/bootstrap-select-1.13.10/dist/css/bootstrap-select.min.css" rel="stylesheet" />
+        <link href="~/css/simple-sidebar.css" rel="stylesheet" />
+        <link href="~/lib/datatables/dataTables.bootstrap4.min.css" rel="stylesheet" />
+        <link href="~/lib/jquery-ui/jquery-ui.min.css" rel="stylesheet" />
+        <link href="~/lib/datatables/dataTables.jqueryui.min.css" rel="stylesheet" />
+        <link href="~/lib/fontawesome/css/fontawesome.min.css" rel="stylesheet" />
+        <link href="~/lib/fontawesome/css/all.min.css" rel="stylesheet" />
+        <link href="~/lib/Castle.DynamicLinqQueryBuilder/query-builder.default.min.css" rel="stylesheet" />
+        <link href="~/lib/Castle.DynamicLinqQueryBuilder/themes/base/all.css" rel="stylesheet" />
+        <link href="~/lib/dx/css/dx.common.css" rel="stylesheet" />
+        @*<link href="~/lib/dx/css/dx.material.blue.light.compact.css" rel="stylesheet" />*@
+        <link href="~/lib/dx/css/dx.generic.softblue-custom.css" rel="stylesheet" />
+        <link href="~/lib/jquery-confirm/css/jquery-confirm.css" rel="stylesheet" />
+        <link href="~/lib/fancybox/jquery.fancybox.min.css" rel="stylesheet" />
+        <link href="~/lib/select2/select2.min.css" rel="stylesheet" />
+        <link href="~/lib/clockpicker/jquery-clockpicker.css" rel="stylesheet" />
+        <link href="~/lib/SweetAlert2/sweetalert2.min.css" rel="stylesheet" />
+        @*<link href="~/css/site1.css" rel="stylesheet" />
+        <link href="~/css/site.css" rel="stylesheet" />*@
+    </environment>
+    <environment exclude="Development">
+
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.common.min.css" rel="stylesheet" />
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.blueopal.min.css" rel="stylesheet" />
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.rtl.min.css" rel="stylesheet" />
+        <link href="~/lib/KendoUIforjQueryR22019/styles/kendo.blueopal.mobile.min.css" rel="stylesheet" />
+        <link rel="stylesheet" href="~/css/site1.css" />
+        <link href="~/css/rtl/bootstrap.min.css" rel="stylesheet" />
+        <link href="~/lib/bootstrap-select-1.13.10/dist/css/bootstrap-select.min.css" rel="stylesheet" />
+        <link href="~/css/simple-sidebar.css" rel="stylesheet" />
+        <link href="~/lib/datatables/dataTables.bootstrap4.min.css" rel="stylesheet" />
+        <link href="~/lib/jquery-ui/jquery-ui.min.css" rel="stylesheet" />
+        <link href="~/lib/fontawesome/css/all.min.css" rel="stylesheet" />
+        <link href="~/lib/Castle.DynamicLinqQueryBuilder/query-builder.default.min.css" rel="stylesheet" />
+        <link href="~/lib/Castle.DynamicLinqQueryBuilder/themes/base/all.css" rel="stylesheet" />
+        <link href="~/lib/dx/css/dx.common.css" rel="stylesheet" />
+        @*<link href="~/lib/dx/css/dx.material.blue.light.compact.css" rel="stylesheet" />*@
+        <link href="~/lib/dx/css/dx.generic.softblue-custom.css" rel="stylesheet" />
+        <link href="~/lib/jquery-confirm/css/jquery-confirm.css" rel="stylesheet" />
+        <link href="~/lib/fancybox/jquery.fancybox.min.css" rel="stylesheet" />
+        <link href="~/lib/select2/select2.min.css" rel="stylesheet" />
+        <link href="~/lib/clockpicker/jquery-clockpicker.css" rel="stylesheet" />
+        <link href="~/lib/SweetAlert2/sweetalert2.min.css" rel="stylesheet" />
+        @*<link href="~/css/site1.css" rel="stylesheet" />
+        <link href="~/css/site.css" rel="stylesheet" />*@
+    </environment>
+
+    <style>
+
+        .loading-bar {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            /*background-image: url('file:///C:\Users\haytham\source\repos\HubStore\HubStore\HubStore\wwwroot\img\loading.gif');*/
+            background-image: url('../img/loading.gif');
+            background-position: 50% 50%;
+            background-color: rgba(255, 255, 255,0.8);
+            background-repeat: no-repeat;
+        }
+
+        body.loading {
+            overflow: hidden !important;
+        }
+
+            body.loading .loading-bar {
+                display: block !important;
+            }
+    </style>
+
+</head>
+<body>
+
+    <environment include="Development">
+        <script src="~/lib/jquery/dist/jquery.js"></script>
+        <script src="~/lib/KendoUIforjQueryR22019/js/kendo.all.min.js"></script>
+        @*<script src="~/lib/KendoUIforjQueryR22019/js/kendo.web.min.js"></script>*@
+        @*<script src="~/lib/KendoUIforjQueryR22019/kendo/js/kendo.aspnetmvc.min.js"></script>*@
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/lib/bootstrap-select-1.13.10/dist/js/bootstrap-select.min.js"></script>
+        <script src="~/lib/bootstrap-select-1.13.10/dist/js/i18n/defaults-ar_AR.min.js"></script>
+        <script src="~/lib/jquery-ui/jquery-ui.min.js"></script>
+        <script src="~/lib/datatables/jquery.dataTables.min.js"></script>
+        <script src="~/lib/datatables/dataTables.bootstrap4.min.js"></script>
+        <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+        <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+        <script src="~/lib/notify/notify.min.js"></script>
+        <script src="~/lib/bootbox/bootbox.min.js"></script>
+        <script src="~/lib/bootbox/bootbox.locales.min.js"></script>
+        <script src="~/lib/fontawesome/js/fontawesome.min.js"></script>
+        <script src="~/lib/Castle.DynamicLinqQueryBuilder/query-builder.standalone.min.js"></script>
+        <script src="~/lib/Castle.DynamicLinqQueryBuilder/modernizr-2.6.2.js"></script>
+        <script src="~/lib/Castle.DynamicLinqQueryBuilder/respond.min.js"></script>
+        <script src="~/lib/dx/js/knockout-latest.js"></script>
+        <script src="~/lib/dx/js/angular.min.js"></script>
+        <script src="~/lib/dx/js/jszip.js"></script>
+        <script src="~/lib/dx/js/dx.all.js"></script>
+        <script src="~/lib/dx/js/aspnet/dx.aspnet.data.js"></script>
+        <script src="~/lib/jquery-confirm/js/jquery-confirm.js"></script>
+        <script src="~/lib/moment.min.js"></script>
+        <script src="~/lib/hotkeys/hotkeys.min.js"></script>
+        <script src="~/lib/BarCode/JsBarcode.all.min.js"></script>
+        <script src="~/lib/fancybox/jquery.fancybox.min.js"></script>
+        <script src="~/js/shortcuts-helpers.js"></script>
+        <script src="~/js/NetValueAndVatValue-v2.8.js"></script>
+        <script src="~/js/Calculations-v01.6.js"></script>
+        <script src="~/lib/select2/select2.full.min.js"></script>
+        <script src="~/js/signalr/dist/browser/signalr.js"></script>
+        <script src="~/lib/clockpicker/jquery-clockpicker.js"></script>
+        <script src="~/lib/SweetAlert2/sweetalert2.all.min.js"></script>
+
+    </environment>
+    <environment exclude="Development">
+        <script src="~/lib/jquery/dist/jquery.js"></script>
+        <script src="~/lib/KendoUIforjQueryR22019/js/kendo.all.min.js"></script>
+        @*<script src="~/lib/KendoUIforjQueryR22019/js/kendo.web.min.js"></script>*@
+        @*<script src="~/lib/KendoUIforjQueryR22019/kendo/js/kendo.aspnetmvc.min.js"></script>*@
+        <script src="~/lib/jquery-ui/jquery-ui.min.js"></script>
+        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="~/lib/bootstrap-select-1.13.10/dist/js/bootstrap-select.min.js"></script>
+        <script src="~/lib/bootstrap-select-1.13.10/dist/js/i18n/defaults-ar_AR.min.js"></script>
+        <script src="~/lib/datatables/jquery.dataTables.min.js"></script>
+        <script src="~/lib/datatables/dataTables.bootstrap4.min.js"></script>
+        <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+        <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+        <script src="~/lib/notify/notify.min.js"></script>
+        <script src="~/lib/bootbox/bootbox.min.js"></script>
+        <script src="~/lib/bootbox/bootbox.locales.min.js"></script>
+        <script src="~/lib/fontawesome/js/fontawesome.min.js"></script>
+        <script src="~/lib/Castle.DynamicLinqQueryBuilder/query-builder.standalone.min.js"></script>
+        <script src="~/lib/Castle.DynamicLinqQueryBuilder/modernizr-2.6.2.js"></script>
+        <script src="~/lib/Castle.DynamicLinqQueryBuilder/respond.min.js"></script>
+        <script src="~/lib/dx/js/knockout-latest.js"></script>
+        <script src="~/lib/dx/js/angular.min.js"></script>
+        <script src="~/lib/dx/js/jszip.js"></script>
+        <script src="~/lib/dx/js/dx.all.js"></script>
+        <script src="~/lib/dx/js/aspnet/dx.aspnet.data.js"></script>
+        <script src="~/lib/jquery-confirm/js/jquery-confirm.js"></script>
+        <script src="~/lib/moment.min.js"></script>
+        <script src="~/lib/hotkeys/hotkeys.min.js"></script>
+        <script src="~/lib/BarCode/JsBarcode.all.min.js"></script>
+        <script src="~/lib/fancybox/jquery.fancybox.min.js"></script>
+        <script src="~/js/shortcuts-helpers.js"></script>
+        <script src="~/js/NetValueAndVatValue-v2.8.js"></script>
+        <script src="~/js/Calculations-v01.6.js"></script>
+        <script src="~/lib/select2/select2.full.min.js"></script>
+        <script src="~/js/signalr/dist/browser/signalr.js"></script>
+        <script src="~/lib/clockpicker/jquery-clockpicker.js"></script>
+        <script src="~/lib/SweetAlert2/sweetalert2.all.min.js"></script>
+
+    </environment>
+    @*<header>
+            <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+                <div class="container">
+                    <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">HubStore</a>
+                    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                            aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="navbar-collapse collapse d-sm-inline-flex flex-sm-row-reverse">
+                        <partial name="_LoginPartial" />
+                        <ul class="navbar-nav flex-grow-1">
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+        </header>
+        <div class="container-fluid">
+            <partial name="_CookieConsentPartial" />
+            <main role="main" class="pb-3">
+                @RenderBody()
+            </main>
+        </div>
+
+        <footer class="border-top footer text-muted">
+            <div class="container">
+                &copy; 2019 - HubStore - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            </div>
+        </footer>*@
+    <div class="loading-bar"></div>
+    <div class="d-flex" id="wrapper">
+
+        <!-- Page Content -->
+        <div id="page-content-wrapper">
+            <nav class="navbar navbar-expand-lg navbar-light bg-light border-bottom" dir="rtl">
+                <button class="btn btn-default" id="menu-toggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+
+                <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    @if (ViewData["Title"] != "Home Page")
+                    {
+                        <h4>@ViewData["Title"]</h4>
+                    }
+                    <ul class="navbar-nav ml-auto mt-2 mt-lg-0">
+
+                        @*<li><a asp-area="" asp-controller="Home" asp-action="CallAPI">Call API</a></li>*@
+
+                        @*<environment include="Development">
+                                <li class="nav-item active">
+                                    <a style="margin-top:6px;display:inline-block;" onclick="clearSessions()" class="btn btn-primary" href="http://localhost:7000/Home/Index">Home <span class="sr-only">(current)</span></a>
+                                </li>
+                            </environment>
+
+                            <environment exclude="Development">
+                                <li class="nav-item active">
+                                    <a style="margin-top:6px;display:inline-block;" class="btn btn-primary" href="http://10.0.10.101:7000/Home/Index">Home <span class="sr-only">(current)</span></a>
+                                </li>
+                            </environment>*@
+
+
+                        &nbsp; &nbsp;
+                        <li class="nav-item">
+                            @if (Context.User.Identity.IsAuthenticated)
+                            {
+                           
+                            <li class="nav-item active">
+                                <form method="post" asp-controller="Home" asp-action="ChangePassword">
+                                    <button type="submit" class="btn btn-outline-primary" id="changePassword">Change Password</button>
+                                </form>
+                            </li>
+                            
+                            <li class="nav-item active">
+                                <form method="post" asp-controller="Home" asp-action="LogOut">
+                                    <button type="submit" class="btn btn-outline-primary" id="logOut">Logout</button>
+                                </form>
+                            </li>
+                        }
+                        else
+                        {
+                            <a asp-area="" asp-controller="Login" asp-action="Login">Login</a>
+                        }
+                            </li>
+
+                            @*<li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                        Dropdown
+                                    </a>
+                                    <div class="dropdown-menu dropdown-menu-left" aria-labelledby="navbarDropdown">
+                                        <a class="dropdown-item" href="#">Action</a>
+                                        <a class="dropdown-item" href="#">Another action</a>
+                                        <div class="dropdown-divider"></div>
+                                        <a class="dropdown-item" href="#">Something else here</a>
+                                    </div>
+                                </li>*@
+
+                        </ul>
+                    </div>
+                </nav>
+
+                <div id="loading" style="display: none;">
+                    <svg class="spinner" viewBox="0 0 50 50">
+                        <circle class="path" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle>
+                    </svg>
+                </div>
+
+
+                <div class="container-fluid">
+                    <main role="main" class="pb-3">
+                        @*<mini-profiler position="@RenderPosition.Left"  show-controls="true" start-hidden="false" />*@
+                        @RenderBody()
+                    </main>
+                    <partial name="_footer" />
+
+                </div>
+            </div>
+
+            <!-- /#page-content-wrapper -->
+            <!-- Sidebar -->
+
+            <div class="bg-light border-right" id="sidebar-wrapper">
+                <div class="sidebar-heading" style="width: 117px;">
+                    <a href="/Home/Index">
+                       
+                        <img src="~/img/depositphotos_414094172-stock-illustration-erp-enterprise-resource-planning-business.jpg" width="50px" />
+                    </a>
+                </div>
+           
+                @*<div class="list-group list-group-flush">
+                         <a href="#" class="list-group-item list-group-item-action bg-light">Dashboard</a>
+                        <a href="#" class="list-group-item list-group-item-action bg-light">Shortcuts</a>
+                        <a href="#" class="list-group-item list-group-item-action bg-light">Overview</a>
+                        <a href="#" class="list-group-item list-group-item-action bg-light">Events</a>
+                        <a href="#" class="list-group-item list-group-item-action bg-light">Profile</a>
+                        <a href="#" class="list-group-item list-group-item-action bg-light">Status</a>
+                    </div>*@
+
+                <!-- Menue -->
+                <div id="dxmenu"></div>
+
+
+            </div>
+            <!-- /#Menue -->
+
+        </div>
+        <!-- /#sidebar-wrapper -->
+        @*</div>*@
+        <!-- /#wrapper -->
+
+        <script src="~/js/site.js" asp-append-version="true"></script>
+
+        @RenderSection("Scripts", required: false)
+        <!-- Menu Toggle Script -->
+        <script>
+    $(document).ready(function() {
+        DevExpress.config({
+            rtlEnabled: true
+        });
+    });
+    $("#menu-toggle").click(function(e) {
+        e.preventDefault();
+        $("#wrapper").toggleClass("toggled");
+    });
+    $('.list-group-item').on('click',
+        function() {
+            $('.fas', this)
+                .toggleClass('fa-angle-left')
+                .toggleClass('fa-angle-down');
+        });
+
+
+    $(function() {
+        var dxMenu = $("#dxmenu").dxMenu({
+            dataSource: '@Url.Action("GetMenus", "Home")',
+            hideSubmenuOnMouseLeave: false,
+            displayExpr: "MenuName",
+            orientation: "vertical",
+            rtlEnabled: true,
+            showFirstSubmenuMode: "onHover",
+            onItemClick: function(data) {
+                var item = data.itemData;
+                if (item.MenuUrl.length > 3) {
+                    window.location.href = item.MenuUrl;
+                    //window.open(item.MenuUrl,'_blank');    >> uncomment this to open in new tab ;)
+                } else {
+                    return false;
+                }
+            }
+        }).dxMenu("instance");
+    });
+
+
+    function clearSessions() {
+        debugger;
+        sessionStorage.clear();
+        var user = localStorage.getItem("UserName"); // get data
+
+        sessionStorage.setItem('UserName', '');
+        var cookies = document.cookie;
+
+        for (var i = 0; i < cookies.split(";").length; ++i) {
+            var myCookie = cookies[i];
+            var pos = myCookie.indexOf("=");
+            var name = pos > -1 ? myCookie.substr(0, pos) : myCookie;
+            document.cookie = name + "=;expires=Thu, 01 Jan 1970 00:00:00 GMT";
+        }
+    }
+
+
+    //var connection = new signalR.HubConnection('/RealTimeHub', { logging: signalR.LogLevel.Trace });
+    //connection.onclose(function(){
+    //    console.log('connection closed');
+    //});
+    //connection.start().then(function(){
+    //    console.log('connection started');
+
+    //})
+    //$.connection.hub.start().done(function() { console.log('connection started'); });
+
+
+    var connection = new signalR.HubConnectionBuilder().withUrl("/RealTimeHub").build();
+    connection.start().then(function() {
+        console.log('connection started');
+    }).catch(function(err) {
+        return console.error(err.toString());
+    });
+
+        </script>
+    </body>
+</html>

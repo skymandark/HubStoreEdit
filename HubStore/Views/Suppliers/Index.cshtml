@@ -1,0 +1,329 @@
+﻿@{
+    ViewBag.Title = "تكويد الموردين";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+  
+}
+
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div style="width:100%;margin:0 auto;" class="container-fluid">
+    <div id="grid"></div>
+</div>
+
+
+
+@section Scripts{
+
+    <script>
+
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var supp = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("ReadDx", "Suppliers")'
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: supp
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                "export": {
+                    @*enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),*@
+                    fileName: "Supplier"
+                    // allowExportSelectedData: true
+                },
+
+                onToolbarPreparing: function(e) {
+                    e.toolbarOptions.items.unshift({
+                        location: "before",
+                        widget: "dxButton",
+                        options: {
+                            icon: "fas fa-plus",
+                            width: 36,
+                            onClick: function() { PopupSupplierForm('@Url.Action("Save", "Suppliers")') }
+                        }
+                    });
+                },
+                //focusedRowEnabled: true,
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: true,
+                columnSelector: true,
+                columnAutoWidth: true,
+                //scrolling: {
+                //    mode: 'infinite',
+                //    preloadEnabled: false
+                //},
+                allowColumnResizing: true,
+                columnResizingMode: "widget",
+                height: 700,
+                //grouping: {
+                //    autoExpandAll: false
+                //},
+                groupPanel: {
+                    visible: true,
+                    allowColumnDragging: true
+                },
+                paging: {
+                    pageSize: 25
+                },
+                pager: {
+                    showPageSizeSelector: true,
+                    allowedPageSizes: [25, 50, 100],
+                    showInfo: true
+                },
+                filterPanel: {
+                    visible: true
+                },
+                stateStoring: {
+                    enabled: true,
+                    type: "localStorage",
+                    storageKey: "SuppliersDxDataGrid"
+                },
+                onRowUpdated: function(e) {
+                    debugger;
+                },
+                onEditingStart: function(e) {
+                    debugger;
+                },
+                onEditingEnd: function(e) {
+                    debugger;
+                },
+                onRowUpdating: function(e) {
+                    debugger;
+                },
+                filterSyncEnabled: false,
+                selection: {
+                    mode: "single"
+                },
+                selectByClick: true,
+                columnChooser: { enabled: true },
+                columns: [
+                    { dataField: "BaseId", caption: "الكود" },
+                    { dataField: "Name_Arab", caption: "الاسم"},
+                    { dataField: "Name_Eng", caption: "الاسم بالانجليزية" , visible: false},
+                    //{ dataField: "TradePolicyId", caption: " كود محدد التعامل", visible: false },
+                    //{ dataField: "TradePolicyName", caption: "محدد التعامل " },
+                    { dataField: "SupplierCategoryId", caption: " كود نوع المورد", visible: false },
+                    { dataField: "SupplierCategoryName", caption: " نوع المورد" },
+                    { dataField: "CountryId", caption: "كود الدولة" , visible: false },
+                    { dataField: "CountryName", caption: "الدولة", visible: false },
+                    { dataField: "CityId", caption: "كود المدينة" , visible: false },
+                    { dataField: "CityName", caption: "المدينة", visible: false },
+                    { dataField: "Address", caption: "العنوان", visible: false },
+                    { dataField: "PostalCode", caption: "الرقم البريدي" , visible: false},
+                    { dataField: "Phone", caption: "الهاتف" },
+                    { dataField: "Fax", caption: "الفاكس" },
+                    { dataField: "Website" ,caption: " الموقع الالكتروني", visible: false},
+                    { dataField: "Email", caption: "البريد الالكتروني" },
+                    { dataField: "CompanyPerson", caption: "مسؤول الاتصال" },
+                    { dataField: "EmployeeId", caption: "الموظف", visible: false },
+                    { dataField: "Blocked", caption: "ايقاف", visible: false },
+                    { dataField: "AccountId", caption: " الحساب", visible: false },
+                    { dataField: "CommercialReg", caption: " السجل التجاري", visible: false },
+                    { dataField: "TaxReg", caption: " البطافة البريدية", visible: false },
+                    { dataField: "VatIncluded", caption: " السعر شامل ضريبة المبيعات", visible: false },
+                    { dataField: "CreditPaymentDefId", caption: " كود طريقة الدفع", visible: false },
+                    { dataField: "CreditPaymentDefName", caption: " طريقة الدفع", visible: false },
+                    { dataField: "InternationalSupplier", caption: " مورد دولي", visible: false },
+                    { dataField: "Periority", caption: " الأهمية", visible: false },
+                    { dataField: "SupplyPeriodDays", caption: " فترة التوريد", visible: false },
+                    { dataField: "ShippmentTypeId", caption: " كود طريقة الشحن", visible: false },
+                    { dataField: "ShipmentTypeName", caption: " طريقة الشحن", visible: false },
+                    { dataField: "ValueDiscount", caption: " نسبة خصم قيمة", visible: false },
+                    { dataField: "MinValue", caption: " أقل قيمة يتم عليها الخصم", visible: false },
+                    { dataField: "PaymentDiscount", caption: " خصم تعجيل الدفع", visible: false },
+                    { dataField: "MinPaymentDays", caption: " أقل مدة للحصول على خصم التعجيل", visible: false },
+                    { dataField: "DeliveryPeriodDays", caption: " فترة التوصيل", visible: false },
+                    { dataField: "SupplierClaimDay", caption: "فترة المطالبة", visible: false },
+                    { dataField: "Target", caption: "رقم التعامل", visible: false },
+                    { dataField: "PaymentPeriod", caption: "فترة السداد", visible: false },
+                    { dataField: "Notes", caption: "ملاحظات", visible: false },
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-trash",
+                                hint: "إلغاء",
+                                onClick: function(e) {
+                                    Delete(e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-pen",
+                                hint: "تعديل",
+                                onClick: function(e) {
+                                    PopupSupplierForm('@Url.Action("Save", "Suppliers")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            },
+                            {
+                                icon: "fas fa-phone",
+                                hint: "جهات الاتصال",
+                                onClick: function(e) {
+                                    PopupContractInfoIndex('@Url.Action("SupplierContractInfoIndex", "Suppliers")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                            @*,{
+                                icon: "fas fa-dollar-sign",
+                                hint: "أسعار المورد",
+                                onClick: function(e) {
+                                    PopupSupplierPricesForm('@Url.Action("SupplierPrices", "Suppliers")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }*@
+
+                        ]
+                    }
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+
+        function PopupSupplierForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+        function PopupContractInfoIndex(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function (response , result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: true,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+        function PopupSupplierPricesForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+
+        function SubmitSupplierForm(form) {
+            debugger;
+            $.validator.unobtrusive.parse(form);
+            if ($(form).valid()) {
+                $.ajax({
+                    type: "POST",
+                    url: form.action,
+                    data: $(form).serialize(),
+                    success: function (data) {
+                        debugger;
+                        if (data.status) {
+                            $('.modal').slice(-1).remove();
+                            $('.modal-backdrop').slice(-1).remove();
+                            $('body').removeClass('modal-open');
+                            //dataTable.ajax.reload();
+                            $("#grid").dxDataGrid('instance').refresh();
+                            Swal.fire(
+                                'تهانينا',
+                                data.message,
+                                'success'
+                            );
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'عفواً',
+                                text: data.message
+                            });
+                        }
+                    }
+                });
+            }
+            return false;
+        }
+
+        function Delete(id) {
+            bootbox.confirm({
+                message: "هل أنت متأكد من حذف المورد",
+                buttons: {
+                    confirm: {
+                        label: 'حذف',
+                        className: 'btn-danger'
+                    },
+                    cancel: {
+                        label: 'الغاء',
+                        className: 'btn-default'
+                    }
+                },
+                callback: function (result) {
+                    debugger;
+                    if (result) {
+                        $.ajax({
+                            type: "POST",
+                            url: '@Url.Action("Delete", "Suppliers")/' + id,
+                            success: function(data) {
+                                if (data.success == true) {
+                                    //dataTable.ajax.reload();
+                                   $("#grid").dxDataGrid('instance').refresh();
+                                    Swal.fire(
+                                        'تهانينا',
+                                        data.message,
+                                        'success'
+                                    );
+                                } else {
+                                   $("#grid").dxDataGrid('instance').refresh();
+
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'عفواً',
+                                        text: data.message
+                                    });
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+    </script>
+}

@@ -1,0 +1,464 @@
+﻿@model CoreOne.HubStore.ViewModels.BranchVM
+@{
+    Layout = null;
+}
+<form method="post" asp-controller="Branches" asp-action="Save" onsubmit="return SubmitBranchForm(this)">
+    <div dir="rtl" lang="ar" style="margin: 10px;">
+        <input type="hidden" asp-for="BaseId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label asp-for="Name_Arab" class="control-label  "></label>
+                <input asp-for="Name_Arab" class="form-control" />
+                <span asp-validation-for="Name_Arab" class="text-danger"></span>
+            </div>
+            <div class="form-group col-md-6">
+                <label asp-for="Name_Eng" class="control-label  "></label>
+                <input asp-for="Name_Eng" class="form-control" dir="ltr" />
+                <span asp-validation-for="Name_Eng" class="text-danger"></span>
+            </div>
+            @*<div class="form-group col-md-4">
+                <label asp-for="BranchTypeId" class="control-label  "></label>
+                <div class="input-group">
+                    <select asp-for="BranchTypeId" id="BranchTypeIdBranch" class="form-control" asp-items="Model.BranchTypes"><option selected disabled value="">--برجاء اختيار نوع المخزن--</option></select>
+                    <div class="input-group-append" onclick="PopupBranchTypeForm('/BranchTypes/Save')">
+                        <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                    </div>
+                </div>
+                <span asp-validation-for="BranchTypeId" class="text-danger"></span>
+            </div>*@
+        </div>
+        <div class="form-row">
+            <div class="form-group  col-md-4">
+                <label asp-for="CountryId" class="control-label  "></label>
+                <div class="input-group">
+                    <select asp-for="CountryId" id="CountryIdBranch" class="form-control" asp-items="Model.Countries"><option selected disabled value="">--برجاء اختيار الدولة--</option></select>
+                    <div class="input-group-append">
+                        <span class="input-group-text" onclick="PopupCountryForm('/Countries/Save')"><i class="fas fa-plus"></i></span>
+                        <span class="input-group-text" onclick="ReloadCountriesBranch()"><i class="fas fa-spinner"></i></span>
+                    </div>
+                </div>
+                <span asp-validation-for="CountryId" class="text-danger"></span>
+            </div>
+            <div class="form-group col-md-4">
+                <label asp-for="CityId" class="control-label  "></label>
+                <div class="input-group">
+                    <select asp-for="CityId" id="CityIdBranch" class="form-control" asp-items="Model.Cities"><option selected disabled value="">--برجاء اختيار المدينة--</option></select>
+                    <div class="input-group-append" onclick="PopupCityForm('/Cities/Save')">
+                        <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                    </div>
+                </div>
+                <span asp-validation-for="CityId" class="text-danger"></span>
+            </div>
+            <div class="form-group col-md-4">
+                <label asp-for="DistrictId" class="control-label  "></label>
+                <div class="input-group">
+                    <select asp-for="DistrictId" id="DistrictIdBranch" class="form-control" asp-items="Model.Districts"><option selected disabled value="">--برجاء اختيار المنطقة--</option></select>
+                    <div class="input-group-append" onclick="PopupDistrictForm('/Districts/Save')">
+                        <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                    </div>
+                </div>
+                <span asp-validation-for="DistrictId" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col">
+                <div class="form-group">
+                    <label asp-for="Address" class="control-label  "></label>
+                    <input asp-for="Address" class="form-control" />
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="col">
+                <div class="form-group">
+                    <label asp-for="License" class="control-label  "></label>
+                    <input asp-for="License" class="form-control" />
+                    <span asp-validation-for="License" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="col">
+                <div class="form-group">
+                    <label asp-for="DeliveryHour" class="control-label  "></label>
+                    <input type="number" min="0" asp-for="DeliveryHour" class="form-control" />
+                    <span asp-validation-for="DeliveryHour" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label asp-for="Long" class="control-label  "></label>
+                <input asp-for="Long" class="form-control" />
+                <span asp-validation-for="Long" class="text-danger"></span>
+            </div>
+            <div class="form-group col-md-6">
+                <label asp-for="Lat" class="control-label  "></label>
+                <input asp-for="Lat" class="form-control" />
+                <span asp-validation-for="Lat" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="form-group">
+            <label asp-for="Gmap" class="control-label  "></label>
+            <input asp-for="Gmap" class="form-control" />
+            <span asp-validation-for="Gmap" class="text-danger"></span>
+        </div>
+
+        @*<div class="row">
+            <div class="col-6">
+                <div class="form-group">
+                    <label asp-for="Phone" class="control-label  "></label>
+                    <input asp-for="Phone" class="form-control" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="col-6">
+                <div class="form-group">
+                    <label asp-for="AccountId" class="control-label  "></label>
+                    <input asp-for="AccountId" class="form-control" type="number" min="0" />
+                    <span asp-validation-for="AccountId" class="text-danger"></span>
+                </div>
+            </div>
+        </div>*@
+    <div class="row">
+        <div class="col-3">
+            <div class="form-group">
+                <label asp-for="Phone" class="control-label  "></label>
+                <input asp-for="Phone" class="form-control" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="col-3">
+            <div class="form-group">
+                <label asp-for="NoReplenishment" class="col-form-label  "></label>
+                <select class="form-control" asp-for="NoReplenishment">
+                    <option value="False">لا</option>
+                    <option value="True">نعم</option>
+                </select>
+                <span asp-validation-for="NoReplenishment" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="form-group">
+                <label asp-for="Email" class="control-label  "></label>
+                <input asp-for="Email" class="form-control" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="col-3">
+            <label asp-for="AccountId" class="control-label  "></label>
+            <input type="text" autocomplete="off" asp-for="AccountId" class="form-control" />
+            <span asp-validation-for="AccountId" class="text-danger"></span>
+        </div>
+        @*<div class="col">
+            <div class="form-group">
+                <label asp-for="IsBurned" class="col-form-label  "></label>
+                <select class="form-control" asp-for="IsBurned">
+                    <option value="False">لا</option>
+                    <option value="True">نعم</option>
+                </select>
+                <span asp-validation-for="IsBurned" class="text-danger"></span>
+            </div>
+        </div>*@
+    </div>
+
+
+
+        @*<div class="form-group"  >
+                <label asp-for="Notes" class="control-label  "></label>
+                <textarea asp-for="Notes" class="form-control"></textarea>
+                <span asp-validation-for="Notes" class="text-danger"  ></span>
+            </div>*@
+
+    </div>
+
+    <div class="form-group" style="display: flex; justify-content: flex-end">
+        <input class="btn btn-danger" data-dismiss="modal" style="margin-right: 10px;" type="submit" value="الغاء" />
+        <input class="btn btn-primary" style="margin-right: 10px;" type="reset" value="مسح الخانات" />
+        <input class="btn btn-success" style="margin-right: 10px;" type="submit" value="حفظ" />
+
+    </div>
+
+</form>
+<script>
+    function ReloadCountriesBranch() {
+        $.get('/Countries/GetDataByCountryId', function (response) {
+            $('#CountryIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار الدولة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#CountryIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    function PopupCountryForm(url) {
+        debugger;
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+    function SubmitCountryForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+
+                        FillCountryDropDowen();
+                    }
+                    else {
+
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCountryDropDowen(countryId) {
+        debugger;
+        var id = countryId;
+        $.get('/Countries/GetDataByCountryId/' + id + '', function (response) {
+            $('#CountryIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار الدولة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#CountryIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#CityIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار المدينة--</option>');
+        });
+    }
+
+    function PopupCityForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitCityForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+
+                        FillCityDropDowen($('#CountryIdBranch').val());
+                    }
+                    else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillCityDropDowen(CountryId) {
+        var id = CountryId;
+        $.get('/Cities/GetDataByCountryId/' + id + '', function (response) {
+            $('#CityIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار المدينة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#CityIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+            $('#DistrictIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار المنطقة--</option>');
+        });
+    }
+
+    function PopupDistrictForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitDistrictForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillDistrictDropDowen($('#CityIdBranch').val());
+                    }
+                    else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillDistrictDropDowen(CityId) {
+        var id = CityId;
+        $.get('/Districts/GetDataByCityId/' + id + '', function (response) {
+            $('#DistrictIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار المنطقة--</option>');
+            $.each(response.data, function (index, element) {
+                $('#DistrictIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    function PopupBranchTypeForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function (response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "large",
+                    message: formDiv
+                });
+                box.modal('show');
+            });
+    }
+
+
+    function SubmitBranchTypeForm(form) {
+        debugger;
+        $.validator.unobtrusive.parse(form);
+        if ($(form).valid()) {
+            $.ajax({
+                type: "POST",
+                url: form.action,
+                data: $(form).serialize(),
+                success: function (data) {
+                    debugger;
+                    if (data.status) {
+                        $('.modal').slice(-1).remove();
+                        $('.modal-backdrop').slice(-1).remove();
+                        Swal.fire(
+                            'تهانينا',
+                            data.message,
+                            'success'
+                        );
+                        FillBranchTypeDropDowen();
+                    }
+                    else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'عفواً',
+                            text: data.message
+                        });
+                    }
+                }
+            });
+        }
+        return false;
+    }
+
+    function FillBranchTypeDropDowen() {
+        $.get('/BranchTypes/GetData', function (response) {
+            $('#BranchTypeIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار نوع المخزن--</option>');
+            $.each(response.data, function (index, element) {
+                $('#BranchTypeIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+            });
+        });
+    }
+
+    $(function () {
+        $('#CountryIdBranch').change(function () {
+            debugger;
+            if (this.value != '') {
+                $.get('/Cities/GetDataByCountryId/' + this.value + '', function (response) {
+                    $('#CityIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار المدينة--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#CityIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+            $('#CityIdBranch').empty()
+        });
+        $('#CityIdBranch').change(function () {
+            if (this.value != '') {
+                $.get('/Districts/GetDataByCityId/' + this.value + '', function (response) {
+                    $('#DistrictIdBranch').empty().append('<option selected disabled value="">--برجاء اختيار المنطقة--</option>');
+                    $.each(response.data, function (index, element) {
+                        $('#DistrictIdBranch').append('<option value=' + element.Id + '>' + element.Name + '</option>');
+                    });
+                });
+            }
+        });
+    });
+
+</script>

@@ -1,0 +1,289 @@
+﻿@using Newtonsoft.Json
+@model CoreOne.HubStore.ViewModels.ItemVm;
+<div class="row" style="margin: 5px;">
+    <div class="col">
+        <label>المواد الفعالة</label>
+        <div id="AIGrid"></div>
+    </div>
+</div>
+
+<div class="row" style="margin: 5px;">
+    <div id="gridActiveHeader" class="grid1" style="margin-top: 8px;"></div>
+</div>
+
+<script type="text/javascript">
+    var dataGrid;
+    var isExist = false;
+    var dxGridActiveHeader;
+    var arrDb = [];
+    var arr = [];
+    var itemId = @Model.BaseId;
+
+    @if (Model.Item.BaseId == 0)
+    {
+        @:var arr = [];
+    }
+    else
+    {
+        @:var arr = @Html.Raw(JsonConvert.SerializeObject(Model.ItemActiveingreds));
+    }
+
+    loadPOs();
+    var activeIngredientId = 0;
+
+    $("#AIGrid").dxDropDownBox();
+    console.log(arr);
+
+    function loadPOs() {
+        debugger;
+        $("#AIGrid").dxDropDownBox({
+            valueExpr: "BaseId",
+            deferRendering: false,
+            placeholder: "أختر المادة الفعالة ......",
+            displayExpr: function(item) {
+                return item && item.BaseId ;
+            },
+            showClearButton: true,
+            dataSource: DevExpress.data.AspNet.createStore({
+                loadUrl: "@Url.Action("ReadActiveIngredient", "Items")",
+                loadParams: {},
+                onBeforeSend: function(operation, ajaxSettings) {
+                }
+            }),
+            contentTemplate: function(e) {
+                var value = e.component.option("value"),
+                    $dataGrid = $("<div>").dxDataGrid({
+                        dataSource: e.component.option("dataSource"),
+                        allowColumnResizing: true,
+                        showBorders: true,
+                        showRowLines: true,
+                        showColumnLines: true,
+                        rowAlternationEnabled: true,
+                        filterRow: { visible: true },
+                        headerFilter: { visible: true },
+                        remoteOperations: { sorting: true, paging: true, filtering: true },
+                        columnSelector: true,
+                        scrolling: {
+                            mode: 'infinite',
+                            preloadEnabled: false
+                        },
+                        height: 400,
+                        paging: { pageSize: 30 },
+                        pager: { showInfo: true, visible: true },
+                        //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                        filterPanel: {
+                            visible: true
+                        },
+                        selection: {
+                            mode: "single"
+                        },
+                        onSelectionChanged: function(selectedItems) {
+                            debugger;
+                            var keys = selectedItems.selectedRowKeys,
+                                hasSelection = keys.length;
+
+                            e.component.option("value", hasSelection ? keys[0].BaseId : null);
+                            if (hasSelection) {
+                                e.component.close();
+                                //activeIngredientId = keys[0].BaseId;
+                                addToArray(keys[0]);
+                            }
+                        },
+                        filterSyncEnabled: false,
+                        filterBuilder: {},
+                        columns: [
+                            { dataField: "BaseId", caption: "كود" },
+                            { dataField: "ActiveIngredientName", caption: "المادة الفعالة" },
+                            { dataField: "ManufactureCompanyName", caption: "الشركة المصنعة" },
+                            { dataField: "SubstituteActiveIngredient", caption: "البديل" }
+                        ]
+                    });
+                dataGrid = $dataGrid.dxDataGrid("instance");
+                return $dataGrid;
+            }
+        });
+        loadActive();
+        dxGridActiveHeader.refresh();
+    }
+
+
+    function resolveAfter2Seconds() {
+        return new Promise(resolve => {
+            setTimeout(() => { resolve('resolved'); }, 600);
+        });
+    }
+
+    var store = new DevExpress.data.CustomStore({
+        load: async function(loadOptions) {
+            await resolveAfter2Seconds();
+            return arr;
+        }
+    });
+
+    function loadActive() {
+        dxGridActiveHeader = $("#gridActiveHeader").dxDataGrid({
+            dataSource: arr,
+            onToolbarPreparing: function(e) {
+                e.toolbarOptions.visible = false;
+            },
+            allowColumnResizing: true,
+            showBorders: true,
+            showRowLines: true,
+            showColumnLines: true,
+            rowAlternationEnabled: true,
+            selection: {
+                mode: "single"
+            },
+            onFocusedCellChanged: function(e) {
+            },
+            filterRow: { visible: true },
+            headerFilter: { visible: true },
+            remoteOperations: { sorting: true, paging: true, filtering: true },
+            columnSelector: true,
+            scrolling: {
+                mode: 'infinite',
+                preloadEnabled: false
+            },
+            height: 500,
+            paging: { pageSize: 30 },
+            pager: { showInfo: true, visible: true },
+            filterPanel: {
+                visible: true
+            },
+            onKeyDown: function(e) {
+
+
+            },
+            onEditingStart: function(e) {
+
+            },
+            columnChooser: {
+                enabled: false
+            },
+            onEditingEnd: function(e) {
+
+            },
+            onEditorPreparing: function(e) {
+            },
+            filterSyncEnabled: false,
+            editing: {
+                mode: "batch",
+                editEnabled: true,
+                allowUpdating: true,
+                selectTextOnEditStart: true,
+                startEditAction: "click",
+                editOnKeyPress: true
+            },
+            columns: [
+                { dataField: "ActiveIngId", caption: "كود", allowEditing: false },
+                { dataField: "ActiveIngredientName", caption: "المادة الفعالة", allowEditing: false },
+                {
+                    dataField: "ActiveIngredientConcentrate",
+                    caption: "نسبة التركيز",
+                    allowEditing: true,
+                    "cssClass": "ColumnsAutomatic"
+                },
+                {
+                    type: "buttons",
+                    buttons: [
+                        {
+                            icon: "fas fa-trash",
+                            hint: "حذف",
+                            onClick: function (e) {
+                                debugger;
+                                deleteFromArrDb(e.row.rowIndex);
+                            }
+                        }
+                    ]
+                }
+            ]
+
+        }).dxDataGrid("instance");
+    }
+
+    function addToArray(myDate) {
+        checkIfExist(myDate.BaseId);
+        if (isExist == true) {
+            $.alert({
+                title: "عفوا",
+                content: "المادة الفعالة تم إضافتها من قبل"
+            });
+        } else if (isExist == false) {
+            addNewRow(myDate);
+        } else {
+        }
+    }
+
+    function addNewRow(myDate) {
+        debugger;
+        var activeIngId = myDate.BaseId;
+        var activeIngredientName = myDate.ActiveIngredientName;
+        var object = {
+            ActiveIngId: activeIngId,
+            ActiveIngredientName: activeIngredientName,
+            ActiveIngredientConcentrate: ""
+        };
+        arr.push(object);
+        $("#gridActiveHeader").dxDataGrid('instance').refresh();
+    }
+
+
+    function checkIfExist(activeIngId) {
+        debugger;
+        for (var i = 0; i < arr.length; i++) {
+            if (arr[i].ActiveIngId == activeIngId) {
+                isExist = true;
+                break;
+            } else {
+                isExist = false;
+                continue;
+            }
+        }
+    }
+
+    function buildArr() {
+        var grid = $("#gridActiveHeader").dxDataGrid('instance');
+        for (var i = 0; i < grid.totalCount(); i++) {
+            var activeIngId = grid.cellValue(i, "ActiveIngId");
+            var activeIngredientConcentrate = grid.cellValue(i, "ActiveIngredientConcentrate");
+            debugger;
+            var object = {
+                ActiveIngId: activeIngId,
+                ActiveIngredientConcentrate: activeIngredientConcentrate,
+            };
+            arrDb.push(object);
+        }
+    }
+
+
+    function sendActiveIngredients(itemId) {
+        debugger;
+            buildArr();
+            $.ajax({
+                url: "/Items/SaveItemActiveIngredients",
+                data: { ItemId : itemId , ItemActiveIngredientList : arrDb },
+                type: "POST",
+                error: function () {
+                    debugger;
+                    //Handle the server errors using the approach from the previous example
+                },
+                success: function (result) {
+
+                }
+            });
+    }
+
+    function deleteFromArrDb(rowIndex) {
+        debugger;
+        var dataGrid = $('#gridActiveHeader').dxDataGrid('instance');
+        arr.forEach(function (item, index) {
+            if (item.ActiveIngId == dataGrid.cellValue(rowIndex, 'ActiveIngId')) {
+                arr.splice(index, 1);
+            }
+        });
+
+        $('#gridActiveHeader').dxDataGrid('instance').refresh();
+
+        isExist = false;
+    }
+</script>

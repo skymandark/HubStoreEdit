@@ -1,0 +1,308 @@
+﻿@using Newtonsoft.Json
+@model CoreOne.HubStore.ViewModels.StepPartialViewModel
+<div id="Modal_@Model.id">
+    <div class="modal fade" id="LoadongModal_@Model.id" style="padding-top:2%; overflow-y:visible;" data-backdrop="static" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header" dir="rtl">
+                    <h3 class="modal-title">جارى الحفظ ....</h3>
+                </div>
+                <div class="modal-body" style="width:100%;direction: ltr;">
+                    <table id="loadingtable_@Model.id" dir="rtl" lang="ar" class="table table-striped table-bordered display responsive no-wrap text-center cell-border" width="100%">
+                        <thead>
+                            <tr>
+                                <th></th>
+                                <th>كود الطلب</th>
+                                <th>الحالة قيد التنفيذ</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <div class="progress progress-striped active" style="margin-bottom:0;"><div class="progress-bar" style="width: 100%"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="SubmitModal_@Model.id">
+</div>
+<div class="row" dir="rtl">
+    <button class="col-md-1 btn btn-light refresh_@Model.id" id="write" tabindex="5" style="margin-left:5px;">اعادة البحث</button>
+    <button class="col-md-1 btn btn-light approveall_@Model.id" style="margin-left:5px;"> موافقة المحدد  </button>
+    <div class="col-md-6"></div>
+</div>
+<div class="row">
+    <div id="grid_@Model.id" style="margin-top: 8px; "></div>
+</div>
+<div>
+    <input type="button" value="ارسال" class="btn btn-success pull-left" id="post_@Model.id" />
+</div>
+<script>
+    var loadingtable_@Model.id;
+    var StatusesJson_@Model.id=@Html.Raw(JsonConvert.SerializeObject(Model.Statuses));
+    var approveStatus_@Model.id = StatusesJson_@(Model.id).filter(obj => {
+        return obj.isApproved === true
+    });
+    var Statuses_@Model.id= DevExpress.data.AspNet.createStore({
+        loadUrl: '@Url.Action("GetStatuses", "Approvals")?Id=@Model.id',
+        key: "Value",
+    });
+    var Requests_@Model.id = DevExpress.data.AspNet.createStore({
+        loadUrl: '@Url.Action("ReadFilterDx", "Approvals")?Id=@Model.id&ApproveDefId=@Model.ApproveDefId',
+        key: 'RequestId',
+    });
+    var dataGrid_@Model.id=$("#grid_@Model.id").dxDataGrid({
+            dataSource: {
+                store: Requests_@(Model.id),
+            },
+            onToolbarPreparing: function(e) {
+                var toolbarItems = e.toolbarOptions.items;
+                $.each(toolbarItems,
+                    function(_, item) {
+                        if (item.name == "saveButton" || item.name == "revertButton") {
+                            item.visible = false;
+                        }
+                    });
+            },
+            onRowUpdating: function(options) {
+                options.newData = $.extend({}, options.oldData, options.newData);
+            },
+            editing: {
+                mode: "batch",
+                editEnabled: true,
+                allowUpdating: true,
+                startEditAction: "click",
+                editOnKeyPress: true
+            },
+            onEditorPreparing: function(e) {
+                if (e.parentType != "dataRow") return;
+
+                var oldOnValueChanged = e.editorOptions.onValueChanged;
+                e.editorOptions.onValueChanged = function (args) {
+                    debugger;
+                    oldOnValueChanged.apply(this, arguments);
+                    e.setValue(args.value);
+                    e.value = args.value;
+                    var grid_@Model.id = $("#grid_@Model.id").dxDataGrid("instance");
+                    var index_@Model.id = e.row.rowIndex;
+                    grid_@(Model.id).cellValue(index_@Model.id, e.dataField, args.value);
+                }
+            },
+            showBorders: true,
+            columnSelector: true,
+            selection: {
+                mode: "multiple"
+            },
+            rtlEnabled:true,
+            allowColumnResizing: true,
+            filterRow: { visible: true },
+            headerFilter: { visible: true },
+            remoteOperations: { sorting: true, paging: true, filtering: true },
+            scrolling: {
+                mode: 'infinite',
+                preloadEnabled: false
+            },
+            height: 500,
+            paging: { pageSize: 30 },
+            pager: { showInfo: true, visible: true },
+            filterPanel: {
+                visible: true
+            },
+            filterSyncEnabled: false,
+            columnChooser: { enabled: true },
+        columns: [
+            { dataField: "RequestId", caption: "كود الطلب", visible: true, allowEditing: false },
+            { dataField: "TransactionTypeName", caption: "نوع الأمر", visible: true, allowEditing: false },
+            { dataField: "SellOrderReceiptId", caption: "رقم أمر البيع", visible: true, allowEditing: false },
+            { dataField: "SellOrderId", caption: "م", visible: false, allowEditing: false }, 
+            { dataField: "TransferOrderId", caption: "رقم أمر التحويل", visible: true, allowEditing: false },
+            { dataField: "BranchName", caption: "المخزن", visible: true, allowEditing: false },
+            { dataField: "ClientName", caption: "العميل", visible: true, allowEditing: false },
+            { dataField: "EntryDate", caption: "تاريخ الادخال", visible: true, allowEditing: false,dataType: 'date',format: "shortDate" },
+            { dataField: "DocDate", caption: "تاريخ المستند", visible: true, allowEditing: false,dataType: 'date',format: "shortDate"  },
+            { dataField: "UserDesc", caption: "بيانات المستخدم", visible: true, allowEditing: false },
+            { dataField: "IsSellOrder", caption: "نوع الامر", visible: false, allowEditing: false },
+            {
+                dataField: "Status", caption: "الحالة", visible: true, allowEditing: true, allowFiltering: false, allowSorting: false,
+                    lookup: {
+                        dataSource: Statuses_@Model.id,
+                        valueExpr: "Value",
+                        displayExpr: "Text"
+                    }
+            },
+            {
+                type: "buttons",
+                buttons: [
+                    {
+                        icon: "fas fa-info",
+                        hint: "تفاصيل",
+                        visible: true,
+                        onClick: function (e) {
+                            var IsTransferApprove=false;
+                            if (e.component.cellValue(e.row.rowIndex, "IsSellOrder") == false) {
+                                IsTransferApprove = true;
+                            }
+                            PopupStockOutDetailForm('@Url.Action("Save", "StockOutRequest")/?RequestId=' +
+                                e.component.cellValue(e.row.rowIndex, "RequestId") + "&SoId=0" + "&IsSellOrder=" + e.component.cellValue(e.row.rowIndex, "IsSellOrder") + "&IsTransferApprove=" + IsTransferApprove)  
+
+                        }
+                    }
+                ]
+            }
+        ]
+    }).dxDataGrid("instance");
+
+
+
+    function PopupStockOutDetailForm(url) {
+        var formDiv = $('<div/>');
+        $.get(url)
+            .done(function(response, result) {
+                formDiv.html(response);
+                var box = bootbox.dialog({
+                    closeButton: false,
+                    show: false,
+                    locale: 'ar',
+                    size: "extra-large",
+                    message: formDiv
+                });
+                box.modal('show');
+                $(".HideMeInApproval").remove();
+                $("#SubmitStockIn").remove();
+                $("#addAllSellOrders").remove();
+                $("#ClientId").prop('disabled', true);
+                $("#ClientName").prop('disabled', true);
+                $("#Notes").prop('disabled', true);
+                $("#DocDate").prop('disabled', true);
+                $("#BranchId").prop('disabled', true);
+                setInterval(function () { $(".fa-trash").remove(); }, 100);
+                $('#changeCancel').val('اغلاق');
+            });
+    }
+
+
+
+    $('.refresh_@Model.id').click(function () {
+        dataGrid_@(Model.id).refresh();
+    });
+
+    $('.approveall_@Model.id').click(function () {
+        debugger;
+        var selectedData_@(Model.id) = dataGrid_@(Model.id).getSelectedRowsData();
+        var selectedDataKeys_@(Model.id)= dataGrid_@(Model.id).getSelectedRowKeys();
+        $.each(selectedData_@(Model.id), function (key, value) {
+            $.each(value, function (key, value) {
+                if (key == 'RequestId') {
+                    rowIndex_@(Model.id)= dataGrid_@(Model.id).getRowIndexByKey(value);
+                    dataGrid_@(Model.id).cellValue(rowIndex_@(Model.id), 'Status', approveStatus_@(Model.id)[0].Value);
+                }
+            });
+        });
+    });
+
+    $('#post_@Model.id').click(function () {
+        debugger;
+        var postedRequest_@(Model.id)= [];
+        var SoId_@(Model.id)= [];
+
+        var loopData_@(Model.id)= {};
+        var rowIndex_@(Model.id);
+        var selectedData_@(Model.id) = dataGrid_@(Model.id).getSelectedRowsData();
+        var selectedDataKeys_@(Model.id)= dataGrid_@(Model.id).getSelectedRowKeys();
+        $.each(selectedData_@(Model.id), function (key, value) {
+            $.each(value, function (key, value) {
+                if (key == 'RequestId') {
+                    loopData_@(Model.id).RequestId = value;
+                    loopData_@(Model.id).RequestDefId = 15;
+                }
+                else if (key == 'Step') {
+                    loopData_@(Model.id).Step = value;
+                    rowIndex_@(Model.id)= dataGrid_@(Model.id).getRowIndexByKey(loopData_@(Model.id).RequestId);
+                    loopData_@(Model.id).Status = dataGrid_@(Model.id).cellValue(rowIndex_@(Model.id), 'Status');
+                }
+            });
+            postedRequest_@(Model.id).push(loopData_@(Model.id));
+            loopData_@(Model.id)= {};
+        });
+
+
+            for (var i = 0, l = selectedData_@(Model.id).length; i < l; i++) {
+                var soId = selectedData_@(Model.id)[i].SellOrderId;
+                SoId_@(Model.id).push(soId);
+             }
+        debugger;
+        if (postedRequest_@(Model.id).length > 0) {
+            if (loadingtable_@Model.id != undefined || loadingtable_@Model.id != null)
+                loadingtable_@(Model.id).destroy();
+            loadingtable_@Model.id = $("#loadingtable_@Model.id").DataTable({
+                "data": postedRequest_@(Model.id),
+                "searching": false,
+                "columns": [
+                    {
+                        "data": null,
+                        "render": function (data) {
+                            return '<span class="fa fa-spinner fa-spin text-yellow"></span>';
+                        }
+                    },
+                    {
+                        "data": "RequestId"
+                    },
+                    {
+                        "data": "Status",
+                        "render": function (data, type, full) {
+                            debugger;
+                            StatusesJson_@(Model.id).forEach(function (item) {
+                                if (item.Value == data) {
+                                    return item.Text;
+                                }
+                            });
+                            return "";
+                        }
+                    }
+                ],
+                "language": {
+                    "emptyTable": "لا توجد نتائج لعرضها",
+                    "info": "عرض _START_ الى _END_ من _TOTAL_ نتيجة",
+                    "infoEmpty": "",
+                    "infoFiltered": "(نتائج بحث من اجمالي _MAX_ نتيجة)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "عرض _MENU_ نتائج ",
+                    "loadingRecords": "جارى التحميل برجاء الانتظار...",
+                    "search": "بحث: ",
+                    "zeroRecords": "لا توجد نتائج مطابقة للبحث",
+                    "paginate": {
+                        "first": "الأول",
+                        "last": "الأخير",
+                        "next": "التالي",
+                        "previous": "السابق"
+                    },
+                }
+            });
+            debugger;
+            $('#LoadongModal_@Model.id').modal('show');
+            $.ajax({
+                method: "POST",
+                url: "/Approvals/postData/@Model.id",
+                datatype: "json",
+                data: { 'model': postedRequest_@(Model.id) , 'soIds' : SoId_@(Model.id)},
+                success: function (data) {
+                    debugger;
+                    $('#LoadongModal_@Model.id').on('shown.bs.modal', function (e) {
+                        $('#LoadongModal_@Model.id').modal('hide');
+                    });
+                    $('#LoadongModal_@Model.id').modal('hide');
+                    $('#SubmitModal_@Model.id').empty();
+                    if (window.successtable != undefined || window.successtable != null)
+                        window.successtable.destroy();
+                    $('#SubmitModal_@Model.id').append(data);
+                    $('#submittingmodal_@Model.id').modal('show');
+                    dataGrid_@(Model.id).refresh();
+                }
+            });
+        } else {
+            window.alert("يجب عليك أولا اختيار عناصر للموافقة عليها");
+        }
+    });
+</script>

@@ -1,0 +1,146 @@
+﻿@{
+    ViewBag.Title = "تقرير أمر التحويل";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    @model CoreOne.HubStore.ViewModels.UserCanDoDto;
+}
+
+<style>
+    .k-grid table td {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+</style>
+
+
+<div id="TableContainer" class=" k-rtl">
+    <div id="grid"></div>
+</div>
+
+
+@section Scripts{
+    <script>
+        var dataTable;
+        $(function() {
+
+            DevExpress.config({
+                rtlEnabled: true
+            });
+
+            var myData = DevExpress.data.AspNet.createStore({
+                loadUrl: '@Url.Action("Read", "TransferOrderReport")',
+            });
+
+
+            dataTable = $("#grid").dxDataGrid({
+                dataSource: {
+                    store: myData
+                },
+                showBorders: true,
+                showRowLines: true,
+                showColumnLines: true,
+                rowAlternationEnabled: true,
+                columnAutoWidth: true,
+                selection: {
+                    mode: "single"
+                },
+                allowColumnResizing: true,
+                onFocusedCellChanged: function(e) {
+                    debugger;
+                },
+                filterRow: { visible: true },
+                headerFilter: { visible: true },
+                remoteOperations: { sorting: true, paging: true, filtering: true },
+                columnSelector: true,
+                scrolling: {
+                    mode: 'infinite',
+                    preloadEnabled: false
+                },
+                height: 800,
+                paging: { pageSize: 30 },
+                pager: { showInfo: true, visible: true },
+                //   pager: { showPageSizeSelector: true, allowPageSizes: [8, 12, 20] },
+                filterPanel: {
+                    visible: true
+                },
+                onRowUpdated: function(e) {
+                    //       debugger;
+                    //alert("onRowUpdated");
+                },
+                onEditingStart: function(e) {
+                    //        debugger;
+                    //alert("onEditingStart");
+                },
+                onEditingEnd: function(e) {
+                    //       debugger;
+                    //alert("onEditingEnd");
+                },
+                onFocusedCellChanging: function(e) {
+
+
+                    //       debugger;
+                    //alert("onRowUpdating");
+                },
+                onRowValidating: function(e) {
+
+                    //    debugger;
+                    //alert("onRowUpdating");
+                },
+                filterSyncEnabled: false,
+                "export": {
+                    enabled: JSON.parse(('@Model.ExportExcel').toLowerCase()),
+                    fileName: "تقرير أمر التحويل"
+                    // allowExportSelectedData: true
+                },
+                columnChooser: { enabled: true },
+                filterBuilder: {},
+                columns: [
+                    { dataField: "BaseId", caption: "م", visible: false},
+                    { dataField: "ReceiptId", caption: "كود أمر التحويل" },
+                    { dataField: "ReceiptTypeName", caption: "نوعه" , visible:false},
+                    { dataField: "DocDate", caption: "تاريخ المستند", dataType: 'date', format: "dd/MM/yyyy" },
+                    { dataField: "Reference", caption: "مرجع" },
+                    { dataField: "FromBranchName", caption: "من فرع"},
+                    { dataField: "ToBranchName", caption: "إلي فرع"},
+                    { dataField: "ShipmentTypeName", caption: "نوع الشحن" },
+                    { dataField: "TransferOrderStatusName", caption: "الحالة" },
+                    { dataField: "Closed", caption: "قفل؟" },
+                    { dataField: "Remarks", caption: "ملاحظات" },
+
+                    {
+                        type: "buttons",
+                        buttons: [
+                            {
+                                icon: "fas fa-info",
+                                hint: "تفاصيل",
+                                visible: true,
+                                onClick: function(e) {
+                                    PopupForm('@Url.Action("Details", "TransferOrderReport")/' +
+                                        e.component.cellValue(e.row.rowIndex, "BaseId"));
+                                }
+                            }
+                        ]
+                    },
+                ]
+            }).dxDataGrid("instance");
+
+        });
+
+
+        function PopupForm(url) {
+            var formDiv = $('<div/>');
+            $.get(url)
+                .done(function(response, result) {
+                    formDiv.html(response);
+                    var box = bootbox.dialog({
+                        closeButton: false,
+                        show: false,
+                        locale: 'ar',
+                        size: "extra-large",
+                        message: formDiv
+                    });
+                    box.modal('show');
+                });
+        }
+
+    </script>
+}
